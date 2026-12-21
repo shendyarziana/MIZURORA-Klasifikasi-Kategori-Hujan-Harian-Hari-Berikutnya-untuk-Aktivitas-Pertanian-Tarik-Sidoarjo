@@ -1,6 +1,7 @@
 import os
 import html
 import base64
+from datetime import date, timedelta
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
@@ -21,6 +22,65 @@ OCEAN_CMAP = LinearSegmentedColormap.from_list(
     "mizurora_ocean",
     ["#061A30", "#0C3B63", "#0E7490", "#06B6D4", "#67E8F9"],
 )
+
+BULAN_ID = {
+    1: "Januari", 2: "Februari", 3: "Maret", 4: "April",
+    5: "Mei", 6: "Juni", 7: "Juli", 8: "Agustus",
+    9: "September", 10: "Oktober", 11: "November", 12: "Desember",
+}
+
+HARI_ID = {
+    0: "Senin", 1: "Selasa", 2: "Rabu", 3: "Kamis",
+    4: "Jumat", 5: "Sabtu", 6: "Minggu",
+}
+
+INFO_FITUR_ID = {
+    "T2M": "Suhu udara rata-rata harian (2m) — memengaruhi laju penguapan.",
+    "T2M_MAX": "Suhu udara maksimum harian — memicu pemanasan permukaan & awan konvektif.",
+    "T2M_MIN": "Suhu udara minimum harian — indikator pendinginan malam hari.",
+    "RH2M": "Kelembapan relatif (2m) — tingkat kejenuhan uap air pembentuk awan.",
+    "WS2M": "Kecepatan angin (2m) — memengaruhi perpindahan massa udara lembap.",
+    "WD2M": "Arah angin (2m) — asal pergerakan angin menuju wilayah pengamatan.",
+    "WD2M_SIN": "Komponen sinus arah angin — representasi arah Timur–Barat.",
+    "WD2M_COS": "Komponen kosinus arah angin — representasi arah Utara–Selatan.",
+    "ALLSKY_SFC_SW_DWN": "Radiasi matahari permukaan — energi pemanasan harian pemicu hujan.",
+    "PS": "Tekanan permukaan atmosfer — penurunan tekanan sering menandai potensi hujan.",
+}
+
+
+def format_tanggal_id(d):
+    if pd.isna(d):
+        return "-"
+    ts = pd.to_datetime(d)
+    return f"{HARI_ID[ts.weekday()]}, {ts.day} {BULAN_ID[ts.month]} {ts.year}"
+
+
+def ekstrak_tanggal_terakhir(df):
+    for col in ["DATE", "date", "Tanggal", "tanggal", "TANGGAL", "datetime", "timestamp"]:
+        if col in df.columns:
+            ts = pd.to_datetime(df[col], errors="coerce").dropna()
+            if not ts.empty:
+                return ts.iloc[-1].date()
+    if all(c in df.columns for c in ["YEAR", "MO", "DY"]):
+        row = df.iloc[-1]
+        return date(int(row["YEAR"]), int(row["MO"]), int(row["DY"]))
+    if all(c in df.columns for c in ["YEAR", "DOY"]):
+        row = df.iloc[-1]
+        return date(int(row["YEAR"]), 1, 1) + timedelta(days=int(row["DOY"]) - 1)
+    return date(2025, 12, 30)
+
+
+def label_musim(bulan):
+    if bulan in (11, 12, 1, 2, 3):
+        return "Musim Hujan"
+    if bulan in (5, 6, 7, 8, 9):
+        return "Musim Kemarau"
+    return "Peralihan (Pancaroba)"
+
+
+def deskripsi_fitur(kode):
+    k = str(kode).strip().upper()
+    return INFO_FITUR_ID.get(k, "Variabel meteorologi input model klasifikasi.")
 
 
 def img_to_base64(path):
@@ -46,14 +106,9 @@ def weather_atmosphere():
         )
 
     splashes = [
-        (110, 95, 18, 0.0),
-        (270, 102, 22, -0.7),
-        (430, 92, 16, -1.4),
-        (610, 100, 26, -0.3),
-        (780, 94, 19, -1.1),
-        (960, 104, 24, -1.8),
-        (1140, 93, 18, -0.5),
-        (1310, 101, 22, -1.3),
+        (110, 95, 18, 0.0), (270, 102, 22, -0.7), (430, 92, 16, -1.4),
+        (610, 100, 26, -0.3), (780, 94, 19, -1.1), (960, 104, 24, -1.8),
+        (1140, 93, 18, -0.5), (1310, 101, 22, -1.3),
     ]
     splash_svg = "".join(
         f'<ellipse class="mz-splash" cx="{x}" cy="{y}" rx="{r}" ry="{max(2, r * 0.22):.1f}" '
@@ -101,8 +156,7 @@ def weather_atmosphere():
         '<circle cx="1220" cy="97" r="2.6"/><circle cx="1390" cy="111" r="3"/>'
         "</g>"
         + splash_svg
-        + "</svg>"
-        "</div>"
+        + "</svg></div>"
     )
 
     return (
@@ -122,28 +176,22 @@ def hero_ground_contour():
         '<path d="M0,42 C210,16 420,60 660,34 C880,10 1060,52 1200,32 L1200,72 L0,72 Z" fill="rgba(26,21,18,0.52)"/>'
         '<path d="M0,52 C190,34 400,68 620,48 C840,28 1030,64 1200,46 L1200,72 L0,72 Z" fill="rgba(18,14,11,0.72)"/>'
         '<path d="M0,52 C190,34 400,68 620,48 C840,28 1030,64 1200,46" fill="none" stroke="rgba(103,232,249,0.28)" stroke-width="2"/>'
-        "</svg>"
-        "</div>"
+        "</svg></div>"
     )
 
 
 def hydro_radar_inner():
     return (
         '<div class="radar-inline">'
-        '<div class="radar-ring r1"></div>'
-        '<div class="radar-ring r2"></div>'
-        '<div class="radar-ring r3"></div>'
+        '<div class="radar-ring r1"></div><div class="radar-ring r2"></div><div class="radar-ring r3"></div>'
         '<div class="radar-sweep"></div>'
         '<svg viewBox="0 0 220 175" class="radar-icon" xmlns="http://www.w3.org/2000/svg">'
         "<defs>"
         '<linearGradient id="cg" x1="0" y1="0" x2="1" y2="1">'
-        '<stop offset="0%" stop-color="#F0F9FF"/>'
-        '<stop offset="55%" stop-color="#67E8F9"/>'
-        '<stop offset="100%" stop-color="#0284C7"/>'
+        '<stop offset="0%" stop-color="#F0F9FF"/><stop offset="55%" stop-color="#67E8F9"/><stop offset="100%" stop-color="#0284C7"/>'
         "</linearGradient>"
         '<linearGradient id="dg" x1="0" y1="0" x2="0" y2="1">'
-        '<stop offset="0%" stop-color="#CFFAFE"/>'
-        '<stop offset="100%" stop-color="#06B6D4"/>'
+        '<stop offset="0%" stop-color="#CFFAFE"/><stop offset="100%" stop-color="#06B6D4"/>'
         "</linearGradient>"
         "</defs>"
         '<circle cx="152" cy="46" r="24" fill="rgba(56,189,248,0.34)"/>'
@@ -165,1036 +213,226 @@ st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
-@keyframes auroraShift {
-    0% { background-position: 0% 50%; }
-    50% { background-position: 100% 50%; }
-    100% { background-position: 0% 50%; }
-}
+@keyframes orbDrift { 0%, 100% { transform: translate(0px, 0px) scale(1); } 50% { transform: translate(40px, -28px) scale(1.12); } }
+@keyframes rainStreak { 0% { transform: translate3d(0, -14vh, 0) rotate(11deg); opacity: 0; } 12% { opacity: 1; } 86% { opacity: 0.72; } 100% { transform: translate3d(-10vw, 108vh, 0) rotate(11deg); opacity: 0; } }
+@keyframes splashPulse { 0% { transform: scale(0.3); opacity: 0; } 35% { opacity: 0.75; } 100% { transform: scale(1.9); opacity: 0; } }
+@keyframes floatBob { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-9px); } }
+@keyframes radarSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+@keyframes radarPulse { 0% { transform: scale(0.85); opacity: 0.85; } 100% { transform: scale(2.1); opacity: 0; } }
+@keyframes svgDrop { 0% { transform: translateY(-6px); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(24px); opacity: 0; } }
+@keyframes riseIn { 0% { opacity: 0; transform: translateY(14px); } 100% { opacity: 1; transform: translateY(0px); } }
 
-@keyframes orbDrift {
-    0%, 100% { transform: translate(0px, 0px) scale(1); }
-    50% { transform: translate(40px, -28px) scale(1.12); }
-}
-
-@keyframes rainStreak {
-    0% { transform: translate3d(0, -14vh, 0) rotate(11deg); opacity: 0; }
-    12% { opacity: 1; }
-    86% { opacity: 0.72; }
-    100% { transform: translate3d(-10vw, 108vh, 0) rotate(11deg); opacity: 0; }
-}
-
-@keyframes splashPulse {
-    0% { transform: scale(0.3); opacity: 0; }
-    35% { opacity: 0.75; }
-    100% { transform: scale(1.9); opacity: 0; }
-}
-
-@keyframes floatBob {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-9px); }
-}
-
-@keyframes radarSpin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-}
-
-@keyframes radarPulse {
-    0% { transform: scale(0.85); opacity: 0.85; }
-    100% { transform: scale(2.1); opacity: 0; }
-}
-
-@keyframes svgDrop {
-    0% { transform: translateY(-6px); opacity: 0; }
-    25% { opacity: 1; }
-    100% { transform: translateY(24px); opacity: 0; }
-}
-
-@keyframes riseIn {
-    0% { opacity: 0; transform: translateY(14px); }
-    100% { opacity: 1; transform: translateY(0px); }
-}
-
-html, body {
-    font-family: 'Plus Jakarta Sans', sans-serif !important;
-    font-size: 16px !important;
-    color: #E2F1FF !important;
-}
-
+html, body { font-family: 'Plus Jakarta Sans', sans-serif !important; font-size: 16px !important; color: #E2F1FF !important; }
 .stApp {
     background:
         radial-gradient(circle at 12% 16%, rgba(34, 211, 238, 0.20), transparent 36%),
         radial-gradient(circle at 86% 12%, rgba(56, 189, 248, 0.24), transparent 38%),
         linear-gradient(180deg, #020A14 0%, #051A30 38%, #072A48 74%, #10161B 92%, #14100D 100%) !important;
-    background-attachment: fixed !important;
-    color: #E2F1FF !important;
-    min-height: 100vh !important;
+    background-attachment: fixed !important; color: #E2F1FF !important; min-height: 100vh !important;
 }
-
-div[data-testid="stElementContainer"]:has(.mz-atmosphere),
-div[data-testid="stMarkdown"]:has(.mz-atmosphere) {
-    height: 0 !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: visible !important;
+div[data-testid="stElementContainer"]:has(.mz-atmosphere), div[data-testid="stMarkdown"]:has(.mz-atmosphere) {
+    height: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: visible !important;
 }
-
-.mz-atmosphere {
-    position: fixed;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-    z-index: 0;
-}
-
-.mz-aurora-orb {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(90px);
-    opacity: 0.36;
-    animation: orbDrift 18s ease-in-out infinite;
-}
-
+.mz-atmosphere { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.mz-aurora-orb { position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.36; animation: orbDrift 18s ease-in-out infinite; }
 .orb-1 { width: 42vw; height: 42vw; top: -12vw; left: -6vw; background: rgba(6, 182, 212, 0.42); }
 .orb-2 { width: 38vw; height: 38vw; top: 4vh; right: -8vw; background: rgba(56, 189, 248, 0.34); animation-delay: -6s; }
+.mz-rain-far, .mz-rain-near { position: fixed; top: -120px; border-radius: 999px; pointer-events: none; animation: rainStreak linear infinite; }
+.mz-rain-far { width: 1.5px; background: linear-gradient(to bottom, transparent, rgba(165, 243, 252, 0.55)); }
+.mz-rain-near { width: 2.2px; background: linear-gradient(to bottom, transparent, rgba(103, 232, 249, 0.90)); box-shadow: 0 0 8px rgba(34, 211, 238, 0.45); }
+.mz-ground { position: fixed; left: 0; right: 0; bottom: 0; height: 118px; pointer-events: none; z-index: 1; }
+.mz-ground-svg { width: 100%; height: 100%; display: block; }
+.mz-splash { fill: none; stroke: rgba(125, 211, 252, 0.72); stroke-width: 1.4; transform-box: fill-box; transform-origin: center; animation: splashPulse 2.2s ease-out infinite; }
+header[data-testid="stHeader"] { background: transparent !important; box-shadow: none !important; border: none !important; height: auto !important; }
+div[data-testid="stDecoration"] { display: none !important; }
+[data-testid="stAppViewContainer"], [data-testid="stMain"] { position: relative !important; z-index: 2 !important; }
+.block-container { padding: 4rem 2.4rem 7.5rem 2.4rem !important; max-width: 97% !important; width: 100% !important; animation: riseIn 0.45s ease both; }
+[data-testid="stMarkdownContainer"] p, [data-testid="stMarkdownContainer"] li { color: #E2F1FF !important; font-size: 16px !important; line-height: 1.65 !important; }
+[data-testid="stMarkdownContainer"] strong { color: #67E8F9 !important; }
 
-.mz-rain-far, .mz-rain-near {
-    position: fixed;
-    top: -120px;
-    border-radius: 999px;
-    pointer-events: none;
-    animation: rainStreak linear infinite;
+.date-chip {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 15px; border-radius: 999px;
+    background: rgba(34, 211, 238, 0.14); border: 1px solid rgba(103, 232, 249, 0.44);
+    color: #A5F3FC !important; font-family: 'Space Grotesk', sans-serif !important;
+    font-size: 14px !important; font-weight: 700 !important; margin: 0 8px 12px 0;
 }
-
-.mz-rain-far {
-    width: 1.5px;
-    background: linear-gradient(to bottom, transparent, rgba(165, 243, 252, 0.55));
-}
-
-.mz-rain-near {
-    width: 2.2px;
-    background: linear-gradient(to bottom, transparent, rgba(103, 232, 249, 0.90));
-    box-shadow: 0 0 8px rgba(34, 211, 238, 0.45);
-}
-
-.mz-ground {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 118px;
-    pointer-events: none;
-    z-index: 1;
-}
-
-.mz-ground-svg {
-    width: 100%;
-    height: 100%;
-    display: block;
-}
-
-.mz-splash {
-    fill: none;
-    stroke: rgba(125, 211, 252, 0.72);
-    stroke-width: 1.4;
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: splashPulse 2.2s ease-out infinite;
-}
-
-header[data-testid="stHeader"] {
-    background: transparent !important;
-    background-color: transparent !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    box-shadow: none !important;
-    border: none !important;
-    height: auto !important;
-}
-
-div[data-testid="stDecoration"] {
-    display: none !important;
-}
-
-[data-testid="stAppViewContainer"],
-[data-testid="stMain"] {
-    position: relative !important;
-    z-index: 2 !important;
-}
-
-.block-container {
-    padding: 4rem 2.4rem 7.5rem 2.4rem !important;
-    max-width: 97% !important;
-    width: 100% !important;
-    animation: riseIn 0.45s ease both;
-}
-
-[data-testid="stMarkdownContainer"] p,
-[data-testid="stMarkdownContainer"] li {
-    color: #E2F1FF !important;
-    font-size: 16px !important;
-    line-height: 1.65 !important;
-}
-
-[data-testid="stMarkdownContainer"] strong {
-    color: #67E8F9 !important;
-}
-
-[data-testid="stMarkdownContainer"] code {
-    background: rgba(34, 211, 238, 0.16) !important;
-    color: #67E8F9 !important;
-    border: 1px solid rgba(103, 232, 249, 0.35) !important;
-    border-radius: 8px !important;
-    padding: 2px 8px !important;
-    font-size: 15px !important;
-    font-weight: 700 !important;
-}
-
 .coord-chip {
-    display: inline-block;
-    padding: 3px 12px;
-    border-radius: 999px;
-    background: rgba(34, 211, 238, 0.16);
-    border: 1px solid rgba(103, 232, 249, 0.42);
-    color: #7CEBFF !important;
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-weight: 700 !important;
-    font-size: 15px !important;
-    font-variant-numeric: tabular-nums;
-    margin: 0 3px;
+    display: inline-block; padding: 3px 12px; border-radius: 999px;
+    background: rgba(34, 211, 238, 0.16); border: 1px solid rgba(103, 232, 249, 0.42);
+    color: #7CEBFF !important; font-family: 'Space Grotesk', sans-serif !important;
+    font-weight: 700 !important; font-size: 15px !important; font-variant-numeric: tabular-nums; margin: 0 3px;
 }
+[data-testid="stCaptionContainer"] p, .stCaption p { color: #93C5FD !important; font-size: 15px !important; font-weight: 600 !important; }
 
-[data-testid="stCaptionContainer"] p,
-.stCaption p {
-    color: #93C5FD !important;
-    font-size: 15px !important;
-    font-weight: 600 !important;
-}
-
-/* Navbar Brand */
-.brand-wrap {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    height: 48px;
-    min-height: 48px;
-    margin: 0;
-}
-
-.brand-dot {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: #22D3EE;
-    box-shadow: 0 0 18px #22D3EE;
-    position: relative;
-    flex-shrink: 0;
-}
-
-.brand-dot::after {
-    content: "";
-    position: absolute;
-    inset: -4px;
-    border-radius: 50%;
-    border: 2px solid #67E8F9;
-    animation: radarPulse 2.1s infinite;
-}
-
+.brand-wrap { display: flex; align-items: center; gap: 12px; height: 48px; margin: 0; }
+.brand-dot { width: 14px; height: 14px; border-radius: 50%; background: #22D3EE; box-shadow: 0 0 18px #22D3EE; position: relative; flex-shrink: 0; }
+.brand-dot::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid #67E8F9; animation: radarPulse 2.1s infinite; }
 .brand-text {
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-size: 30px !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.1em !important;
-    line-height: 1 !important;
+    font-family: 'Space Grotesk', sans-serif !important; font-size: 30px !important; font-weight: 700 !important;
+    letter-spacing: 0.1em !important; line-height: 1 !important;
     background: linear-gradient(90deg, #FFFFFF 0%, #67E8F9 52%, #38BDF8 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
 }
 
-div[data-testid="stButton"],
-div[data-testid="stDownloadButton"],
-div[data-testid="stSelectbox"] {
-    margin: 0 !important;
-}
-
-div.stButton > button,
-div.stDownloadButton > button {
-    border-radius: 14px !important;
-    font-weight: 700 !important;
-    font-size: 15px !important;
-    border: 1px solid rgba(103, 232, 249, 0.36) !important;
-    background: rgba(7, 32, 58, 0.90) !important;
-    color: #E0F2FE !important;
-    backdrop-filter: none !important;
-    transition: all 0.2s ease !important;
-    padding: 0 16px !important;
-    height: 48px !important;
-    min-height: 48px !important;
-    max-height: 48px !important;
-    box-sizing: border-box !important;
-    white-space: nowrap !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    margin: 0 !important;
+div.stButton > button, div.stDownloadButton > button {
+    border-radius: 14px !important; font-weight: 700 !important; font-size: 15px !important;
+    border: 1px solid rgba(103, 232, 249, 0.36) !important; background: rgba(7, 32, 58, 0.90) !important;
+    color: #E0F2FE !important; transition: all 0.2s ease !important; padding: 0 16px !important;
+    height: 48px !important; min-height: 48px !important; max-height: 48px !important; white-space: nowrap !important;
     box-shadow: 0 4px 12px rgba(2, 12, 27, 0.35) !important;
 }
-
-div.stButton > button p,
-div.stDownloadButton > button p,
-div.stButton > button span,
-div.stDownloadButton > button span {
-    color: inherit !important;
-    font-weight: 700 !important;
-    font-size: 15px !important;
-    line-height: 1.2 !important;
+div.stButton > button:hover, div.stDownloadButton > button:hover {
+    border-color: #22D3EE !important; color: #FFFFFF !important; background: rgba(14, 116, 144, 0.72) !important;
+    transform: translateY(-2px) !important; box-shadow: 0 12px 28px rgba(34, 211, 238, 0.28) !important;
 }
-
-div.stButton > button:hover,
-div.stDownloadButton > button:hover {
-    border-color: #22D3EE !important;
-    color: #FFFFFF !important;
-    background: rgba(14, 116, 144, 0.72) !important;
-    transform: translateY(-2px) !important;
-    box-shadow: 0 12px 28px rgba(34, 211, 238, 0.28) !important;
-}
-
-div.stButton > button[kind="primary"],
-div.stDownloadButton > button[kind="primary"],
-div.stButton > button[data-testid*="primary"],
-div.stDownloadButton > button[data-testid*="primary"] {
+div.stButton > button[kind="primary"], div.stDownloadButton > button[kind="primary"],
+div.stButton > button[data-testid*="primary"], div.stDownloadButton > button[data-testid*="primary"] {
     background: linear-gradient(120deg, #0284C7 0%, #06B6D4 52%, #22D3EE 100%) !important;
-    color: #021322 !important;
-    font-weight: 800 !important;
-    border: 1px solid rgba(165, 243, 252, 0.65) !important;
-    box-shadow: 0 4px 14px rgba(34, 211, 238, 0.28) !important;
+    color: #021322 !important; font-weight: 800 !important; border: 1px solid rgba(165, 243, 252, 0.65) !important;
 }
 
-div.stButton > button[kind="primary"]:hover,
-div.stDownloadButton > button[kind="primary"]:hover {
-    background: linear-gradient(120deg, #0EA5E9 0%, #22D3EE 55%, #67E8F9 100%) !important;
-    color: #021322 !important;
+label, [data-testid="stWidgetLabel"] p, .stSelectbox label p, .stNumberInput label p, .stDateInput label p {
+    color: #BAE6FD !important; font-size: 15px !important; font-weight: 600 !important; margin-bottom: 4px !important;
 }
-
-label,
-[data-testid="stWidgetLabel"],
-[data-testid="stWidgetLabel"] p,
-[data-testid="stWidgetLabel"] span,
-.stSelectbox label p,
-.stNumberInput label p {
-    color: #BAE6FD !important;
-    font-size: 15px !important;
-    font-weight: 600 !important;
-    margin-bottom: 4px !important;
+div[data-testid="stNumberInputContainer"], div[data-testid="stDateInput"] div[data-baseweb="input"] {
+    background-color: #041A30 !important; border: 1px solid rgba(56, 189, 248, 0.45) !important; border-radius: 12px !important; color: #FFFFFF !important;
 }
-
-div[data-testid="stNumberInputContainer"],
-div[data-testid="stNumberInput"] div[data-baseweb="input"],
-div[data-testid="stNumberInput"] div[data-baseweb="base-input"],
-div[data-testid="stNumberInput"] div[data-baseweb="input"] > div {
-    background-color: #041A30 !important;
-    background: #041A30 !important;
-    border-color: rgba(56, 189, 248, 0.45) !important;
-    border-radius: 12px !important;
-    color: #FFFFFF !important;
+div[data-testid="stNumberInput"] input, div[data-testid="stDateInput"] input {
+    color: #FFFFFF !important; -webkit-text-fill-color: #FFFFFF !important; background: transparent !important; font-size: 16px !important; font-weight: 700 !important;
 }
-
-div[data-testid="stNumberInputContainer"] {
-    border: 1px solid rgba(56, 189, 248, 0.45) !important;
-    overflow: hidden !important;
-}
-
-div[data-testid="stNumberInput"] input,
-div[data-testid="stNumberInputField"] {
-    color: #FFFFFF !important;
-    -webkit-text-fill-color: #FFFFFF !important;
-    background: transparent !important;
-    background-color: transparent !important;
-    font-size: 17px !important;
-    font-weight: 700 !important;
-    font-variant-numeric: tabular-nums !important;
-    padding: 10px 14px !important;
-}
-
-div[data-testid="stNumberInput"] button,
-button[data-testid="stNumberInputStepDown"],
-button[data-testid="stNumberInputStepUp"] {
-    background: rgba(14, 116, 144, 0.40) !important;
-    color: #E0F2FE !important;
-    border: none !important;
-    border-left: 1px solid rgba(56, 189, 248, 0.28) !important;
-}
-
-div[data-testid="stNumberInput"] button:hover {
-    background: rgba(34, 211, 238, 0.45) !important;
-    color: #FFFFFF !important;
-}
-
-div[data-testid="stNumberInput"] button svg {
-    fill: #FFFFFF !important;
-    stroke: #FFFFFF !important;
-}
-
 div[data-testid="stSelectbox"] > div:last-of-type {
-    background: #041A30 !important;
-    background-color: #041A30 !important;
-    border: 1px solid rgba(103, 232, 249, 0.36) !important;
-    border-radius: 14px !important;
-    height: 48px !important;
-    min-height: 48px !important;
-    max-height: 48px !important;
-    box-sizing: border-box !important;
-    padding: 0 10px !important;
-    display: flex !important;
-    align-items: center !important;
-    overflow: hidden !important;
-    box-shadow: 0 4px 12px rgba(2, 12, 27, 0.35) !important;
-    margin: 0 !important;
+    background: #041A30 !important; border: 1px solid rgba(103, 232, 249, 0.36) !important; border-radius: 14px !important;
+    height: 48px !important; min-height: 48px !important; max-height: 48px !important; padding: 0 10px !important;
+    display: flex !important; align-items: center !important;
 }
-
-div[data-testid="stSelectbox"] > div:last-of-type:focus-within {
-    border-color: #22D3EE !important;
-    box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.25) !important;
-}
-
-div[data-testid="stSelectbox"] > div:last-of-type > div {
-    width: 100% !important;
-}
-
-div[data-testid="stSelectbox"] > div:last-of-type * {
-    background: transparent !important;
-    background-color: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    color: #FFFFFF !important;
-    -webkit-text-fill-color: #FFFFFF !important;
-    font-size: 15px !important;
-    font-weight: 700 !important;
-}
-
-div[data-testid="stSelectbox"] > div:last-of-type svg {
-    fill: #67E8F9 !important;
-    color: #67E8F9 !important;
-}
-
-div[data-baseweb="popover"] > div,
-ul[data-baseweb="menu"],
-ul[role="listbox"],
-div[data-testid="stSelectboxVirtualDropdown"] {
-    background: #061E38 !important;
-    background-color: #061E38 !important;
-    border: 1px solid rgba(56, 189, 248, 0.48) !important;
-    border-radius: 14px !important;
-}
-
-li[role="option"],
-div[role="option"] {
-    background: transparent !important;
-    color: #E0F2FE !important;
-    font-size: 15px !important;
-    font-weight: 600 !important;
-    padding: 10px 16px !important;
-}
-
-li[role="option"]:hover,
-li[role="option"][aria-selected="true"],
-div[role="option"]:hover,
-div[role="option"][aria-selected="true"] {
-    background: rgba(34, 211, 238, 0.25) !important;
-    color: #FFFFFF !important;
-}
+div[data-testid="stSelectbox"] > div:last-of-type * { background: transparent !important; border: none !important; color: #FFFFFF !important; -webkit-text-fill-color: #FFFFFF !important; font-weight: 700 !important; }
+div[data-baseweb="popover"] > div, ul[data-baseweb="menu"], ul[role="listbox"] { background: #061E38 !important; border: 1px solid rgba(56, 189, 248, 0.48) !important; border-radius: 14px !important; }
+li[role="option"], div[role="option"] { background: transparent !important; color: #E0F2FE !important; font-weight: 600 !important; }
+li[role="option"]:hover, li[role="option"][aria-selected="true"] { background: rgba(34, 211, 238, 0.25) !important; color: #FFFFFF !important; }
 
 .hero-stage {
-    position: relative;
-    overflow: hidden;
-    border-radius: 30px;
-    padding: 48px 56px 68px 56px;
+    position: relative; overflow: hidden; border-radius: 30px; padding: 48px 56px 68px 56px;
     background:
         radial-gradient(circle at 80% 40%, rgba(34, 211, 238, 0.26), transparent 44%),
         radial-gradient(circle at 12% 85%, rgba(14, 116, 144, 0.28), transparent 46%),
         linear-gradient(128deg, rgba(4, 24, 46, 0.92) 0%, rgba(8, 52, 86, 0.86) 56%, rgba(6, 78, 112, 0.84) 100%);
     border: 1px solid rgba(103, 232, 249, 0.36);
     box-shadow: 0 28px 65px rgba(2, 12, 27, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-    backdrop-filter: blur(20px);
-    margin-bottom: 18px;
+    backdrop-filter: blur(20px); margin-bottom: 18px;
 }
-
-.hero-grid {
-    position: relative;
-    z-index: 2;
-    display: grid;
-    grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.85fr);
-    align-items: center;
-    gap: 36px;
-}
-
-@media (max-width: 960px) {
-    .hero-grid {
-        grid-template-columns: 1fr;
-        gap: 24px;
-    }
-    .hero-stage {
-        padding: 32px 26px 56px 26px;
-    }
-}
-
-.hero-ground {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 70px;
-    pointer-events: none;
-    z-index: 1;
-}
-
-.hero-ground-svg {
-    width: 100%;
-    height: 100%;
-    display: block;
-}
-
+.hero-grid { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.85fr); align-items: center; gap: 36px; }
+@media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; gap: 24px; } .hero-stage { padding: 32px 26px 56px 26px; } }
+.hero-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 70px; pointer-events: none; z-index: 1; }
+.hero-ground-svg { width: 100%; height: 100%; display: block; }
 .hero-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 7px 18px;
-    border-radius: 999px;
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    background: rgba(34, 211, 238, 0.16);
-    border: 1px solid rgba(103, 232, 249, 0.44);
-    color: #A5F3FC !important;
-    margin-bottom: 18px;
+    display: inline-flex; align-items: center; gap: 8px; padding: 7px 18px; border-radius: 999px;
+    font-size: 13px !important; font-weight: 700 !important; letter-spacing: 0.08em; text-transform: uppercase;
+    background: rgba(34, 211, 238, 0.16); border: 1px solid rgba(103, 232, 249, 0.44); color: #A5F3FC !important; margin-bottom: 18px;
 }
-
-[data-testid="stMarkdownContainer"] h1.hero-title,
 h1.hero-title {
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-size: clamp(48px, 5vw, 76px) !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.03em !important;
-    line-height: 1.02 !important;
-    margin: 0 0 12px 0 !important;
-    padding: 0 !important;
+    font-family: 'Space Grotesk', sans-serif !important; font-size: clamp(48px, 5vw, 76px) !important; font-weight: 700 !important;
+    letter-spacing: 0.03em !important; line-height: 1.02 !important; margin: 0 0 12px 0 !important;
     background: linear-gradient(95deg, #FFFFFF 0%, #CFFAFE 52%, #38BDF8 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
 }
-
-.hero-sub {
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-size: clamp(20px, 2vw, 28px) !important;
-    color: #7DD3FC !important;
-    font-weight: 600 !important;
-    margin: 0 0 14px 0 !important;
-    line-height: 1.3 !important;
-}
-
-[data-testid="stMarkdownContainer"] p.hero-desc,
-p.hero-desc {
-    color: #E0F2FE !important;
-    font-size: 17px !important;
-    line-height: 1.72 !important;
-    max-width: 780px;
-    margin: 0 0 20px 0 !important;
-}
-
-.hero-meta-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-
-.hero-meta-pill {
-    padding: 7px 15px;
-    border-radius: 999px;
-    background: rgba(4, 22, 42, 0.56);
-    border: 1px solid rgba(103, 232, 249, 0.30);
-    color: #E0F2FE !important;
-    font-size: 14px !important;
-    font-weight: 600 !important;
-}
-
-.hero-visual {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    animation: floatBob 5.4s ease-in-out infinite;
-}
-
-.hero-visual img {
-    width: 100%;
-    max-width: 390px;
-    max-height: 320px;
-    object-fit: cover;
-    border-radius: 24px;
-    border: 1px solid rgba(103, 232, 249, 0.36);
-    box-shadow: 0 20px 44px rgba(2, 12, 27, 0.55);
-}
-
-.radar-inline {
-    position: relative;
-    width: 290px;
-    height: 290px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-}
-
-.radar-ring {
-    position: absolute;
-    border-radius: 50%;
-    border: 1.5px dashed rgba(103, 232, 249, 0.34);
-    pointer-events: none;
-}
-
-.r1 { width: 135px; height: 135px; }
-.r2 { width: 215px; height: 215px; }
-.r3 { width: 285px; height: 285px; }
-
-.radar-sweep {
-    position: absolute;
-    width: 285px;
-    height: 285px;
-    border-radius: 50%;
-    background: conic-gradient(from 0deg, rgba(34, 211, 238, 0.36), transparent 72deg);
-    animation: radarSpin 6.5s linear infinite;
-    pointer-events: none;
-}
-
-.radar-icon {
-    width: 205px;
-    position: relative;
-    z-index: 2;
-    filter: drop-shadow(0 12px 24px rgba(34, 211, 238, 0.38));
-}
-
+.hero-sub { font-family: 'Space Grotesk', sans-serif !important; font-size: clamp(20px, 2vw, 28px) !important; color: #7DD3FC !important; font-weight: 600 !important; margin: 0 0 14px 0 !important; }
+p.hero-desc { color: #E0F2FE !important; font-size: 17px !important; line-height: 1.72 !important; max-width: 780px; margin: 0 0 20px 0 !important; }
+.hero-meta-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.hero-meta-pill { padding: 7px 15px; border-radius: 999px; background: rgba(4, 22, 42, 0.56); border: 1px solid rgba(103, 232, 249, 0.30); color: #E0F2FE !important; font-size: 14px !important; font-weight: 600 !important; }
+.hero-visual { display: flex; align-items: center; justify-content: center; animation: floatBob 5.4s ease-in-out infinite; }
+.hero-visual img { width: 100%; max-width: 390px; max-height: 320px; object-fit: cover; border-radius: 24px; border: 1px solid rgba(103, 232, 249, 0.36); box-shadow: 0 20px 44px rgba(2, 12, 27, 0.55); }
+.radar-inline { position: relative; width: 290px; height: 290px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.radar-ring { position: absolute; border-radius: 50%; border: 1.5px dashed rgba(103, 232, 249, 0.34); }
+.r1 { width: 135px; height: 135px; } .r2 { width: 215px; height: 215px; } .r3 { width: 285px; height: 285px; }
+.radar-sweep { position: absolute; width: 285px; height: 285px; border-radius: 50%; background: conic-gradient(from 0deg, rgba(34, 211, 238, 0.36), transparent 72deg); animation: radarSpin 6.5s linear infinite; }
+.radar-icon { width: 205px; position: relative; z-index: 2; }
 .svg-drop { animation: svgDrop 1.45s linear infinite; }
-.d1 { animation-delay: 0s; }
-.d2 { animation-delay: -0.45s; }
-.d3 { animation-delay: -0.9s; }
-.d4 { animation-delay: -0.25s; }
-
-.radar-caption {
-    position: relative;
-    z-index: 2;
-    margin-top: 6px;
-    padding: 6px 14px;
-    border-radius: 999px;
-    background: rgba(4, 22, 42, 0.78);
-    border: 1px solid rgba(103, 232, 249, 0.42);
-    color: #A5F3FC !important;
-    font-size: 12px !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.08em;
-    white-space: nowrap;
-}
+.radar-caption { position: relative; z-index: 2; margin-top: 6px; padding: 6px 14px; border-radius: 999px; background: rgba(4, 22, 42, 0.78); border: 1px solid rgba(103, 232, 249, 0.42); color: #A5F3FC !important; font-size: 12px !important; font-weight: 700 !important; }
 
 .kpi-card {
-    background: rgba(6, 26, 48, 0.80);
-    backdrop-filter: blur(18px);
-    border: 1px solid rgba(103, 232, 249, 0.30);
-    border-radius: 22px;
-    padding: 24px 26px;
-    box-shadow: 0 14px 34px rgba(2, 12, 27, 0.44);
-    transition: all 0.24s ease;
-    height: 100%;
-    position: relative;
-    overflow: hidden;
+    background: rgba(6, 26, 48, 0.80); backdrop-filter: blur(18px); border: 1px solid rgba(103, 232, 249, 0.30);
+    border-radius: 22px; padding: 24px 26px; box-shadow: 0 14px 34px rgba(2, 12, 27, 0.44);
+    transition: all 0.24s ease; height: 100%; position: relative; overflow: hidden;
 }
+.kpi-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, #22D3EE, #38BDF8, #0284C7, #6366F1); }
+.kpi-card:hover { transform: translateY(-5px); border-color: rgba(34, 211, 238, 0.65); box-shadow: 0 22px 44px rgba(6, 182, 212, 0.28); }
+.kpi-label { font-size: 13px !important; font-weight: 700 !important; letter-spacing: 0.08em; text-transform: uppercase; color: #67E8F9 !important; margin-bottom: 8px; }
+.kpi-val { font-family: 'Space Grotesk', sans-serif !important; font-size: 32px !important; font-weight: 700 !important; color: #FFFFFF !important; line-height: 1.15 !important; font-variant-numeric: tabular-nums; }
+.kpi-sub { font-size: 15px !important; color: #BAE6FD !important; margin-top: 8px; font-weight: 500 !important; }
 
-.kpi-card::before {
-    content: "";
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 4px;
-    background: linear-gradient(90deg, #22D3EE, #38BDF8, #0284C7, #6366F1);
-}
-
-.kpi-card:hover {
-    transform: translateY(-5px);
-    border-color: rgba(34, 211, 238, 0.65);
-    box-shadow: 0 22px 44px rgba(6, 182, 212, 0.28);
-}
-
-.kpi-label {
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #67E8F9 !important;
-    margin-bottom: 8px;
-}
-
-.kpi-val {
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-size: 32px !important;
-    font-weight: 700 !important;
-    color: #FFFFFF !important;
-    line-height: 1.15 !important;
-    font-variant-numeric: tabular-nums;
-}
-
-.kpi-sub {
-    font-size: 15px !important;
-    color: #BAE6FD !important;
-    margin-top: 8px;
-    font-weight: 500 !important;
-}
-
-.page-title {
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-size: clamp(28px, 2.8vw, 38px) !important;
-    font-weight: 700 !important;
-    color: #FFFFFF !important;
-    margin: 6px 0 8px 0 !important;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    line-height: 1.2 !important;
-}
-
-.page-title::before {
-    content: "";
-    width: 9px;
-    height: 36px;
-    border-radius: 999px;
-    background: linear-gradient(180deg, #67E8F9, #0284C7);
-    box-shadow: 0 0 16px rgba(34, 211, 238, 0.6);
-    flex-shrink: 0;
-}
-
-.sec-hdr {
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-size: 24px !important;
-    font-weight: 700 !important;
-    color: #F0F9FF !important;
-    margin: 30px 0 14px 0 !important;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    line-height: 1.25 !important;
-}
-
-.sec-hdr::before {
-    content: "";
-    width: 8px;
-    height: 26px;
-    border-radius: 999px;
-    background: linear-gradient(180deg, #22D3EE, #0284C7);
-    box-shadow: 0 0 12px rgba(34, 211, 238, 0.55);
-    flex-shrink: 0;
-}
+.page-title { font-family: 'Space Grotesk', sans-serif !important; font-size: clamp(28px, 2.8vw, 38px) !important; font-weight: 700 !important; color: #FFFFFF !important; margin: 6px 0 8px 0 !important; display: flex; align-items: center; gap: 14px; }
+.page-title::before { content: ""; width: 9px; height: 36px; border-radius: 999px; background: linear-gradient(180deg, #67E8F9, #0284C7); box-shadow: 0 0 16px rgba(34, 211, 238, 0.6); flex-shrink: 0; }
+.sec-hdr { font-family: 'Space Grotesk', sans-serif !important; font-size: 24px !important; font-weight: 700 !important; color: #F0F9FF !important; margin: 30px 0 14px 0 !important; display: flex; align-items: center; gap: 12px; }
+.sec-hdr::before { content: ""; width: 8px; height: 26px; border-radius: 999px; background: linear-gradient(180deg, #22D3EE, #0284C7); box-shadow: 0 0 12px rgba(34, 211, 238, 0.55); flex-shrink: 0; }
 
 div[data-testid="stVerticalBlockBorderWrapper"] {
-    background: rgba(6, 26, 48, 0.78) !important;
-    backdrop-filter: blur(18px) !important;
-    border: 1px solid rgba(103, 232, 249, 0.28) !important;
-    border-radius: 22px !important;
-    padding: 24px 26px !important;
-    box-shadow: 0 16px 38px rgba(2, 12, 27, 0.45) !important;
-    box-sizing: border-box !important;
+    background: rgba(6, 26, 48, 0.78) !important; backdrop-filter: blur(18px) !important;
+    border: 1px solid rgba(103, 232, 249, 0.28) !important; border-radius: 22px !important;
+    padding: 24px 26px !important; box-shadow: 0 16px 38px rgba(2, 12, 27, 0.45) !important;
 }
 
 .result-card {
-    background: rgba(6, 26, 48, 0.78);
-    backdrop-filter: blur(18px);
-    border: 1px solid rgba(103, 232, 249, 0.30);
-    border-radius: 22px;
-    padding: 28px;
-    box-shadow: 0 16px 38px rgba(2, 12, 27, 0.45);
-    box-sizing: border-box;
-    width: 100%;
+    background: linear-gradient(160deg, rgba(6, 36, 66, 0.92) 0%, rgba(4, 22, 42, 0.92) 100%);
+    backdrop-filter: blur(18px); border: 1.5px solid rgba(34, 211, 238, 0.55);
+    border-radius: 22px; padding: 28px; box-shadow: 0 20px 44px rgba(2, 12, 27, 0.58);
 }
-
 .result-pill {
-    display: inline-block;
-    padding: 7px 18px;
-    border-radius: 999px;
-    background: rgba(34, 211, 238, 0.18);
-    border: 1px solid rgba(103, 232, 249, 0.48);
-    color: #A5F3FC !important;
-    font-size: 14px !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    display: inline-block; padding: 7px 18px; border-radius: 999px; background: rgba(34, 211, 238, 0.22);
+    border: 1px solid rgba(103, 232, 249, 0.55); color: #A5F3FC !important; font-size: 13px !important; font-weight: 800 !important; letter-spacing: 0.08em; text-transform: uppercase;
 }
-
-.result-title {
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-size: 44px !important;
-    font-weight: 700 !important;
-    color: #FFFFFF !important;
-    margin: 12px 0 6px 0 !important;
-    line-height: 1.12 !important;
+.result-title { font-family: 'Space Grotesk', sans-serif !important; font-size: 46px !important; font-weight: 700 !important; color: #FFFFFF !important; margin: 12px 0 6px 0 !important; line-height: 1.1 !important; }
+.result-conf { font-size: 17px !important; color: #67E8F9 !important; font-weight: 700 !important; margin-bottom: 12px; }
+.result-date-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 16px 0;
 }
-
-.result-conf {
-    font-size: 16px !important;
-    color: #67E8F9 !important;
-    font-weight: 600 !important;
-    margin-bottom: 16px;
+.result-date-box {
+    background: rgba(8, 47, 73, 0.72); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 12px; padding: 10px 14px;
 }
-
+.result-date-lbl { font-size: 11px !important; text-transform: uppercase; letter-spacing: 0.08em; color: #67E8F9 !important; font-weight: 700 !important; }
+.result-date-val { font-size: 14.5px !important; color: #FFFFFF !important; font-weight: 700 !important; margin-top: 2px; }
 .result-desc-box {
-    background: rgba(8, 47, 73, 0.80);
-    border: 1px solid rgba(56, 189, 248, 0.42);
-    border-left: 5px solid #22D3EE;
-    border-radius: 14px;
-    padding: 18px 20px;
-    color: #E0F2FE !important;
-    font-size: 16px !important;
-    line-height: 1.65 !important;
-    font-weight: 500 !important;
-    margin-top: 12px;
-    box-sizing: border-box;
+    background: rgba(8, 47, 73, 0.85); border: 1px solid rgba(56, 189, 248, 0.42); border-left: 5px solid #22D3EE;
+    border-radius: 14px; padding: 16px 20px; color: #E0F2FE !important; font-size: 15.5px !important; line-height: 1.65 !important; margin-top: 12px;
+}
+.insight-box {
+    background: rgba(8, 47, 73, 0.78); border: 1px solid rgba(34, 211, 238, 0.40); border-left: 5px solid #22D3EE;
+    border-radius: 14px; padding: 16px 20px; margin-bottom: 14px; color: #E0F2FE !important; font-size: 15.5px !important; line-height: 1.6 !important;
 }
 
-.mz-table-wrap {
-    width: 100%;
-    overflow-x: auto;
-    border-radius: 20px;
-    border: 1px solid rgba(103, 232, 249, 0.30);
-    background: rgba(5, 22, 41, 0.88);
-    backdrop-filter: blur(18px);
-    box-shadow: 0 16px 40px rgba(2, 12, 27, 0.50);
-    margin-bottom: 12px;
-}
-
-.mz-table-wrap table.mz-table,
-[data-testid="stMarkdownContainer"] table.mz-table {
-    width: 100% !important;
-    table-layout: fixed !important;
-    border-collapse: collapse !important;
-    border-spacing: 0 !important;
-    border: none !important;
-    margin: 0 !important;
-    background: transparent !important;
-}
-
-.mz-table-wrap table.mz-table thead tr,
-[data-testid="stMarkdownContainer"] table.mz-table thead tr {
-    border: none !important;
-    background: linear-gradient(180deg, rgba(14, 116, 144, 0.58), rgba(7, 45, 76, 0.82)) !important;
-}
-
-.mz-table-wrap table.mz-table thead th,
-[data-testid="stMarkdownContainer"] table.mz-table thead th {
-    border: none !important;
-    border-bottom: 2px solid rgba(34, 211, 238, 0.48) !important;
-    color: #A5F3FC !important;
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-size: 14px !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.05em !important;
-    text-transform: uppercase !important;
-    padding: 16px 20px !important;
-    background: transparent !important;
-    vertical-align: middle !important;
-    line-height: 1.3 !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-}
-
-.mz-table-wrap table.mz-table tbody tr,
-[data-testid="stMarkdownContainer"] table.mz-table tbody tr {
-    border: none !important;
-    background: transparent !important;
-}
-
-.mz-table-wrap table.mz-table tbody td,
-[data-testid="stMarkdownContainer"] table.mz-table tbody td {
-    border: none !important;
-    border-bottom: 1px solid rgba(125, 211, 252, 0.14) !important;
-    color: #F0F9FF !important;
-    padding: 16px 20px !important;
-    vertical-align: middle !important;
-    font-size: 16px !important;
-    font-weight: 600 !important;
-    line-height: 1.45 !important;
-    word-wrap: break-word !important;
-    overflow-wrap: break-word !important;
-}
-
-.mz-table-wrap table.mz-table tbody tr:last-child td,
-[data-testid="stMarkdownContainer"] table.mz-table tbody tr:last-child td {
-    border-bottom: none !important;
-}
-
-.mz-table-wrap table.mz-table tbody tr:nth-child(even) td,
-[data-testid="stMarkdownContainer"] table.mz-table tbody tr:nth-child(even) td {
-    background: rgba(12, 43, 74, 0.28);
-}
-
-.mz-table-wrap table.mz-table tbody tr:hover td,
-[data-testid="stMarkdownContainer"] table.mz-table tbody tr:hover td {
-    background: rgba(34, 211, 238, 0.14) !important;
-}
-
-.mz-table-wrap table.mz-table tbody tr.row-best td:first-child,
-[data-testid="stMarkdownContainer"] table.mz-table tbody tr.row-best td:first-child {
-    box-shadow: inset 5px 0 0 #22D3EE;
-}
+.mz-table-wrap { width: 100%; overflow-x: auto; border-radius: 20px; border: 1px solid rgba(103, 232, 249, 0.30); background: rgba(5, 22, 41, 0.88); box-shadow: 0 16px 40px rgba(2, 12, 27, 0.50); margin-bottom: 12px; }
+table.mz-table { width: 100% !important; table-layout: fixed !important; border-collapse: collapse !important; margin: 0 !important; }
+table.mz-table thead tr { background: linear-gradient(180deg, rgba(14, 116, 144, 0.58), rgba(7, 45, 76, 0.82)) !important; }
+table.mz-table thead th { border: none !important; border-bottom: 2px solid rgba(34, 211, 238, 0.48) !important; color: #A5F3FC !important; font-family: 'Space Grotesk', sans-serif !important; font-size: 13.5px !important; font-weight: 700 !important; text-transform: uppercase !important; padding: 15px 18px !important; }
+table.mz-table tbody td { border: none !important; border-bottom: 1px solid rgba(125, 211, 252, 0.14) !important; color: #F0F9FF !important; padding: 15px 18px !important; font-size: 15.5px !important; font-weight: 600 !important; word-wrap: break-word !important; }
+table.mz-table tbody tr:last-child td { border-bottom: none !important; }
+table.mz-table tbody tr:nth-child(even) td { background: rgba(12, 43, 74, 0.28); }
+table.mz-table tbody tr:hover td { background: rgba(34, 211, 238, 0.14) !important; }
+table.mz-table tbody tr.row-best td:first-child { box-shadow: inset 5px 0 0 #22D3EE; }
 
 .ta-left { text-align: left !important; }
 .ta-right { text-align: right !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
 .ta-center { text-align: center !important; white-space: nowrap !important; }
 
-.mz-bar-cell {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    width: 100%;
-}
+.mz-bar-cell { display: flex; align-items: center; gap: 16px; width: 100%; }
+.mz-bar-track { flex: 1; height: 13px; border-radius: 999px; background: rgba(148, 163, 184, 0.20); overflow: hidden; min-width: 70px; }
+.mz-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0284C7 0%, #22D3EE 60%, #67E8F9 100%); box-shadow: 0 0 12px rgba(34, 211, 238, 0.55); }
+.mz-bar-val { min-width: 78px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 700 !important; color: #FFFFFF !important; }
 
-.mz-bar-track {
-    flex: 1;
-    height: 13px;
-    border-radius: 999px;
-    background: rgba(148, 163, 184, 0.20);
-    overflow: hidden;
-    min-width: 80px;
-}
-
-.mz-bar-fill {
-    height: 100%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #0284C7 0%, #22D3EE 60%, #67E8F9 100%);
-    box-shadow: 0 0 12px rgba(34, 211, 238, 0.55);
-}
-
-.mz-bar-val {
-    min-width: 88px;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-    font-size: 16px !important;
-    font-weight: 700 !important;
-    color: #FFFFFF !important;
-    flex-shrink: 0;
-}
-
-.mz-badge {
-    display: inline-block;
-    padding: 6px 16px;
-    border-radius: 999px;
-    font-size: 14px !important;
-    font-weight: 700 !important;
-    border: 1px solid transparent;
-    white-space: nowrap;
-}
-
+.mz-badge { display: inline-block; padding: 6px 16px; border-radius: 999px; font-size: 14px !important; font-weight: 700 !important; border: 1px solid transparent; }
 .badge-ok { background: rgba(6, 78, 59, 0.85); color: #A7F3D0 !important; border-color: rgba(52, 211, 153, 0.48); }
 .badge-warn { background: rgba(120, 53, 15, 0.88); color: #FDE68A !important; border-color: rgba(251, 191, 36, 0.48); }
 .badge-high { background: rgba(127, 29, 29, 0.88); color: #FECACA !important; border-color: rgba(248, 113, 113, 0.48); }
 .badge-neutral { background: rgba(30, 41, 59, 0.90); color: #CBD5E1 !important; border-color: rgba(148, 163, 184, 0.40); }
 
-div[data-testid="stDataFrame"] {
-    border-radius: 18px !important;
-    overflow: hidden !important;
-    border: 1px solid rgba(56, 189, 248, 0.36) !important;
-    box-shadow: 0 16px 38px rgba(2, 12, 27, 0.48) !important;
-    background: rgba(5, 22, 41, 0.94) !important;
-}
+.stTabs [data-baseweb="tab-list"] { gap: 10px !important; background: rgba(6, 26, 48, 0.86) !important; padding: 8px !important; border-radius: 16px !important; border: 1px solid rgba(103, 232, 249, 0.30) !important; margin-bottom: 16px !important; }
+.stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] { display: none !important; }
+.stTabs [data-baseweb="tab"] { border-radius: 12px !important; padding: 12px 24px !important; color: #BAE6FD !important; font-weight: 600 !important; }
+.stTabs [data-baseweb="tab"][aria-selected="true"] { background: linear-gradient(120deg, #0284C7 0%, #06B6D4 55%, #22D3EE 100%) !important; color: #021322 !important; font-weight: 800 !important; }
 
-div[data-testid="stAlert"] {
-    background: rgba(8, 47, 73, 0.82) !important;
-    border: 1px solid rgba(56, 189, 248, 0.42) !important;
-    border-left: 5px solid #22D3EE !important;
-    border-radius: 14px !important;
-    color: #E0F2FE !important;
-}
-
-div[data-testid="stAlert"] p {
-    color: #E0F2FE !important;
-    font-size: 16px !important;
-}
-
-.stTabs [data-baseweb="tab-list"] {
-    gap: 10px !important;
-    background: rgba(6, 26, 48, 0.86) !important;
-    padding: 8px !important;
-    border-radius: 16px !important;
-    border: 1px solid rgba(103, 232, 249, 0.30) !important;
-    margin-bottom: 16px !important;
-}
-
-.stTabs [data-baseweb="tab-highlight"],
-.stTabs [data-baseweb="tab-border"] {
-    display: none !important;
-    background: transparent !important;
-    height: 0 !important;
-    border: none !important;
-}
-
-.stTabs [data-baseweb="tab"] {
-    border-radius: 12px !important;
-    padding: 12px 24px !important;
-    height: auto !important;
-    border: 1px solid transparent !important;
-    background: transparent !important;
-    color: #BAE6FD !important;
-    font-weight: 600 !important;
-    font-size: 16px !important;
-    margin: 0 !important;
-}
-
-.stTabs [data-baseweb="tab"] p,
-.stTabs [data-baseweb="tab"] span,
-.stTabs [data-baseweb="tab"] div {
-    color: inherit !important;
-    font-weight: inherit !important;
-    font-size: 16px !important;
-    white-space: nowrap !important;
-}
-
-.stTabs [data-baseweb="tab"]:hover {
-    background: rgba(34, 211, 238, 0.16) !important;
-    color: #FFFFFF !important;
-}
-
-.stTabs [data-baseweb="tab"][aria-selected="true"] {
-    background: linear-gradient(120deg, #0284C7 0%, #06B6D4 55%, #22D3EE 100%) !important;
-    color: #021322 !important;
-    font-weight: 800 !important;
-    box-shadow: 0 8px 22px rgba(34, 211, 238, 0.35) !important;
-}
-
-.param-box {
-    background: rgba(6, 26, 48, 0.84);
-    border: 1px solid rgba(56, 189, 248, 0.30);
-    border-left: 5px solid #22D3EE;
-    border-radius: 16px;
-    padding: 22px 26px;
-    margin-bottom: 14px;
-    backdrop-filter: blur(16px);
-    transition: all 0.22s ease;
-}
-
-.param-box:hover {
-    transform: translateX(6px);
-    border-color: rgba(34, 211, 238, 0.65);
-}
-
-.param-name {
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-weight: 700 !important;
-    color: #67E8F9 !important;
-    font-size: 20px !important;
-    line-height: 1.3 !important;
-}
-
-.param-desc {
-    color: #E0F2FE !important;
-    font-size: 16px !important;
-    margin-top: 6px;
-    line-height: 1.65 !important;
-}
+.param-box { background: rgba(6, 26, 48, 0.84); border: 1px solid rgba(56, 189, 248, 0.30); border-left: 5px solid #22D3EE; border-radius: 16px; padding: 22px 26px; margin-bottom: 14px; transition: all 0.22s ease; }
+.param-box:hover { transform: translateX(6px); border-color: rgba(34, 211, 238, 0.65); }
+.param-name { font-family: 'Space Grotesk', sans-serif !important; font-weight: 700 !important; color: #67E8F9 !important; font-size: 20px !important; }
+.param-desc { color: #E0F2FE !important; font-size: 16px !important; margin-top: 6px; line-height: 1.65 !important; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -1238,7 +476,7 @@ def _auto_widths(df, cols, badge_cols, bar_cols):
     weights = []
     for c in cols:
         if c in bar_cols:
-            weights.append(3.6)
+            weights.append(3.2)
         elif c in badge_cols:
             weights.append(1.5)
         elif pd.api.types.is_numeric_dtype(df[c]):
@@ -1249,20 +487,11 @@ def _auto_widths(df, cols, badge_cols, bar_cols):
     return [f"{(w / total) * 100:.2f}%" for w in weights]
 
 
-def render_table(
-    df,
-    fmt_map=None,
-    heat_cols=None,
-    bar_cols=None,
-    badge_cols=None,
-    col_widths=None,
-    highlight_first=False,
-):
+def render_table(df, fmt_map=None, heat_cols=None, bar_cols=None, badge_cols=None, col_widths=None, highlight_first=False):
     fmt_map = fmt_map or {}
     heat_cols = set(heat_cols or [])
     bar_cols = bar_cols or {}
     badge_cols = set(badge_cols or [])
-
     cols = list(df.columns)
     if not cols:
         return
@@ -1270,8 +499,7 @@ def render_table(
     widths = col_widths if (col_widths and len(col_widths) == len(cols)) else _auto_widths(df, cols, badge_cols, bar_cols)
     colgroup = "<colgroup>" + "".join(f'<col style="width:{w};">' for w in widths) + "</colgroup>"
 
-    align_map = {}
-    ranges = {}
+    align_map, ranges = {}, {}
     for c in cols:
         if c in badge_cols:
             align_map[c] = "ta-center"
@@ -1281,39 +509,29 @@ def render_table(
             align_map[c] = "ta-right"
         else:
             align_map[c] = "ta-left"
-
         if c in heat_cols and pd.api.types.is_numeric_dtype(df[c]):
             ser = pd.to_numeric(df[c], errors="coerce").dropna()
             if len(ser) > 0:
                 ranges[c] = (float(ser.min()), float(ser.max()))
 
-    thead = "".join(
-        f'<th class="{align_map[c]}">{html.escape(str(c).replace("_", " "))}</th>'
-        for c in cols
-    )
-
+    thead = "".join(f'<th class="{align_map[c]}">{html.escape(str(c).replace("_", " "))}</th>' for c in cols)
     body_rows = []
     for idx, (_, row) in enumerate(df.iterrows()):
         row_cls = ' class="row-best"' if (highlight_first and idx == 0) else ""
         tds = []
         for c in cols:
-            val = row[c]
-            cls = align_map[c]
-            style = ""
-
+            val, cls, style = row[c], align_map[c], ""
             if c in badge_cols:
                 cell_html = _badge_html(val)
             elif c in bar_cols:
                 num = float(val) if pd.notna(val) else 0.0
                 vmax = bar_cols[c]
                 pct = float(np.clip((num / vmax) * 100.0, 0.0, 100.0)) if vmax > 0 else 0.0
-                fmt = fmt_map.get(c, "{:.4f}")
-                text = fmt.format(num) if pd.notna(val) else "-"
+                text = fmt_map.get(c, "{:.4f}").format(num) if pd.notna(val) else "-"
                 cell_html = (
                     f'<div class="mz-bar-cell">'
                     f'<div class="mz-bar-track"><div class="mz-bar-fill" style="width:{pct:.1f}%;"></div></div>'
-                    f'<span class="mz-bar-val">{html.escape(text)}</span>'
-                    f"</div>"
+                    f'<span class="mz-bar-val">{html.escape(text)}</span></div>'
                 )
             else:
                 if pd.isna(val):
@@ -1329,29 +547,19 @@ def render_table(
                 cell_html = html.escape(text)
                 if c in ranges:
                     style = f' style="{_heat_style(val, ranges[c][0], ranges[c][1])}"'
-
             tds.append(f'<td class="{cls}"{style}>{cell_html}</td>')
         body_rows.append(f"<tr{row_cls}>{''.join(tds)}</tr>")
 
-    table_html = (
-        '<div class="mz-table-wrap">'
-        '<table class="mz-table">'
-        f"{colgroup}"
-        f"<thead><tr>{thead}</tr></thead>"
-        f"<tbody>{''.join(body_rows)}</tbody>"
-        "</table>"
-        "</div>"
+    st.markdown(
+        f'<div class="mz-table-wrap"><table class="mz-table">{colgroup}<thead><tr>{thead}</tr></thead><tbody>{"".join(body_rows)}</tbody></table></div>',
+        unsafe_allow_html=True,
     )
-    st.markdown(table_html, unsafe_allow_html=True)
 
 
 def kpi_card(label, value, sub=""):
     sub_html = f'<div class="kpi-sub">{sub}</div>' if sub else ""
     st.markdown(
-        f'<div class="kpi-card">'
-        f'<div class="kpi-label">{label}</div>'
-        f'<div class="kpi-val">{value}</div>'
-        f"{sub_html}</div>",
+        f'<div class="kpi-card"><div class="kpi-label">{label}</div><div class="kpi-val">{value}</div>{sub_html}</div>',
         unsafe_allow_html=True,
     )
 
@@ -1360,6 +568,10 @@ sistem = muat_sistem()
 pre = sistem["pre"]
 df_all = pre.df
 tabel_ringkas = sistem["tabel_ringkas"]
+
+tanggal_t_terakhir = ekstrak_tanggal_terakhir(df_all)
+tanggal_t1_terakhir = tanggal_t_terakhir + timedelta(days=1)
+hari_ke_terakhir = tanggal_t_terakhir.timetuple().tm_yday
 
 ASSET_MAP = {
     "Tidak Hujan": "assets/tidak_hujan.png",
@@ -1380,25 +592,11 @@ if "halaman" not in st.session_state:
 
 nav_cols = st.columns([1.85, 1.05, 1.35, 1.6, 1.35, 1.0], gap="small", vertical_alignment="center")
 with nav_cols[0]:
-    st.markdown(
-        '<div class="brand-wrap"><span class="brand-dot"></span><span class="brand-text">MIZURORA</span></div>',
-        unsafe_allow_html=True,
-    )
-nav_items = [
-    ("Dashboard", 1),
-    ("Klasifikasi Hujan", 2),
-    ("Evaluasi Model", 3),
-    ("Data Meteorologi", 4),
-    ("Info Kelas", 5),
-]
+    st.markdown('<div class="brand-wrap"><span class="brand-dot"></span><span class="brand-text">MIZURORA</span></div>', unsafe_allow_html=True)
+nav_items = [("Dashboard", 1), ("Klasifikasi Hujan", 2), ("Evaluasi Model", 3), ("Data Meteorologi", 4), ("Info Kelas", 5)]
 for label_nav, idx in nav_items:
     with nav_cols[idx]:
-        if st.button(
-            label_nav,
-            use_container_width=True,
-            type="primary" if st.session_state["halaman"] == label_nav else "secondary",
-            key=f"nav_{idx}",
-        ):
+        if st.button(label_nav, use_container_width=True, type="primary" if st.session_state["halaman"] == label_nav else "secondary", key=f"nav_{idx}"):
             st.session_state["halaman"] = label_nav
             st.rerun()
 
@@ -1406,32 +604,18 @@ st.write("")
 halaman = st.session_state["halaman"]
 
 if halaman == "Dashboard":
-    if hero_b64:
-        right_visual = f'<img src="data:image/png;base64,{hero_b64}" alt="Cuaca Tarik Sidoarjo" />'
-    else:
-        right_visual = hydro_radar_inner()
-
+    right_visual = f'<img src="data:image/png;base64,{hero_b64}" alt="Cuaca Tarik Sidoarjo" />' if hero_b64 else hydro_radar_inner()
     st.markdown(
-        f'<div class="hero-stage">'
-        f'<div class="hero-grid">'
-        f'<div class="hero-copy">'
+        f'<div class="hero-stage"><div class="hero-grid"><div class="hero-copy">'
         f'<div class="hero-tag">🛰️ NASA POWER Satellite • Kec. Tarik, Sidoarjo</div>'
         f'<h1 class="hero-title">MIZURORA</h1>'
         f'<div class="hero-sub">Sistem Klasifikasi Kategori Curah Hujan (t+1)</div>'
-        f'<p class="hero-desc">'
-        f"Platform klasifikasi multikelas curah hujan harian berikutnya (t+1) berbasis data satelit "
-        f"NASA POWER periode 2020–2025 dengan 4 algoritma Machine Learning dan <strong>LDA</strong> sebagai model terbaik."
-        f"</p>"
+        f'<p class="hero-desc">Platform klasifikasi multikelas curah hujan harian berikutnya (t+1) berbasis data satelit NASA POWER periode 2020–2025 dengan 4 algoritma Machine Learning dan <strong>LDA</strong> sebagai model terbaik.</p>'
         f'<div class="hero-meta-row">'
         f'<span class="hero-meta-pill">Lintang -7.46 • Bujur 112.52</span>'
         f'<span class="hero-meta-pill">4 Kelas Hujan</span>'
-        f'<span class="hero-meta-pill">Model Terbaik: Linear Discriminant Analysis (LDA)</span>'
-        f"</div>"
-        f"</div>"
-        f'<div class="hero-visual">{right_visual}</div>'
-        f"</div>"
-        f"{hero_ground_contour()}"
-        f"</div>",
+        f'<span class="hero-meta-pill">Model Terbaik: LDA</span>'
+        f'</div></div><div class="hero-visual">{right_visual}</div></div>{hero_ground_contour()}</div>',
         unsafe_allow_html=True,
     )
 
@@ -1456,7 +640,15 @@ if halaman == "Dashboard":
     with c4:
         kpi_card("Model Terbaik", "LDA", "Linear Discriminant Analysis")
 
-    st.markdown('<div class="sec-hdr">Ringkasan Fitur Meteorologi Terkini (Hari t)</div>', unsafe_allow_html=True)
+    st.markdown(
+        f'<div class="sec-hdr">Ringkasan Fitur Meteorologi Terkini (Hari t)</div>'
+        f'<div style="margin-bottom:14px;">'
+        f'<span class="date-chip">📅 Hari t: {format_tanggal_id(tanggal_t_terakhir)}</span>'
+        f'<span class="date-chip">🔢 Hari ke-{hari_ke_terakhir} dalam tahun {tanggal_t_terakhir.year} (Observasi #{len(df_all):,})</span>'
+        f'<span class="date-chip">🌧️ Target Klasifikasi (t+1): {format_tanggal_id(tanggal_t1_terakhir)}</span>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
     latest = df_all.iloc[-1]
     p1, p2, p3, p4 = st.columns(4)
     with p1:
@@ -1487,8 +679,7 @@ if halaman == "Dashboard":
         fig.patch.set_facecolor("none")
         ax.set_facecolor("none")
         vc = df_all["target_hujan_t1"].value_counts().reindex(Tampilan.URUTAN, fill_value=0)
-        colors = ["#67E8F9", "#22D3EE", "#0284C7", "#3B82F6"]
-        bars = ax.bar(vc.index, vc.values, color=colors, edgecolor="none", width=0.52)
+        bars = ax.bar(vc.index, vc.values, color=["#67E8F9", "#22D3EE", "#0284C7", "#3B82F6"], edgecolor="none", width=0.52)
         ax.bar_label(bars, fmt="%d", fontsize=12, fontweight="bold", color="#FFFFFF", padding=5)
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
@@ -1498,13 +689,12 @@ if halaman == "Dashboard":
         ax.grid(axis="y", linestyle="--", alpha=0.22, color="#7DD3FC")
         ax.set_ylabel("Jumlah Hari", fontweight="bold", color="#BAE6FD", fontsize=12)
         ax.set_title("Distribusi Kelas Target Curah Hujan (2020–2025)", fontweight="bold", color="#FFFFFF", fontsize=15, pad=14)
-        plt.xticks(rotation=0, color="#FFFFFF", fontweight="bold")
         plt.tight_layout()
         st.pyplot(fig)
 
 elif halaman == "Klasifikasi Hujan":
     st.markdown('<div class="page-title">Klasifikasi Kategori Curah Hujan (t+1)</div>', unsafe_allow_html=True)
-    st.write("Masukkan nilai fitur meteorologi hari ini (t) untuk mengklasifikasikan kategori curah hujan besok (t+1).")
+    st.write("Pilih tanggal pengamatan (hari **t**) dan masukkan nilai fitur meteorologi untuk mengklasifikasikan kategori curah hujan besok (**t+1**).")
 
     col_in, col_out = st.columns([1.08, 1.0], gap="large")
     latest = df_all.iloc[-1]
@@ -1513,10 +703,13 @@ elif halaman == "Klasifikasi Hujan":
 
     with col_in:
         with st.container(border=True):
-            nama_model = st.selectbox(
-                "Pilih Model Klasifikasi (Rekomendasi: LDA)",
-                model_keys,
-                index=default_idx,
+            nama_model = st.selectbox("Pilih Model Klasifikasi (Rekomendasi: LDA)", model_keys, index=default_idx)
+            tgl_input = st.date_input("Tanggal Pengamatan (Hari t)", value=tanggal_t_terakhir)
+            tgl_prediksi = tgl_input + timedelta(days=1)
+            st.caption(
+                f"📅 Bulan: **{BULAN_ID[tgl_input.month]} {tgl_input.year}** • "
+                f"Hari ke-**{tgl_input.timetuple().tm_yday}** • **{label_musim(tgl_input.month)}**  →  "
+                f"Target Prediksi (t+1): **{format_tanggal_id(tgl_prediksi)}**"
             )
             st.write("")
             c_a, c_b = st.columns(2, gap="medium")
@@ -1545,46 +738,38 @@ elif halaman == "Klasifikasi Hujan":
     conf = float(np.max(probs) * 100.0)
 
     with col_out:
-        img_path = ASSET_MAP.get(pred)
-        pred_b64 = img_to_base64(img_path) if img_path else ""
+        pred_b64 = img_to_base64(ASSET_MAP.get(pred))
         img_html = (
-            f'<div style="text-align:center;margin-bottom:16px;">'
+            f'<div style="text-align:center;margin-bottom:14px;">'
             f'<img src="data:image/png;base64,{pred_b64}" '
-            f'style="width:100%;max-height:270px;object-fit:cover;border-radius:18px;'
-            f'border:1px solid rgba(103,232,249,0.36);box-shadow:0 16px 36px rgba(2,12,27,0.55);" />'
-            f"</div>"
-            if pred_b64
-            else ""
+            f'style="width:100%;max-height:245px;object-fit:cover;border-radius:18px;'
+            f'border:1px solid rgba(103,232,249,0.42);box-shadow:0 16px 36px rgba(2,12,27,0.55);" /></div>'
+            if pred_b64 else ""
         )
         pill_label = f"{nama_model} • Model Terbaik" if nama_model == "LDA" else nama_model
-
         st.markdown(
             f'<div class="result-card">'
             f'<span class="result-pill">{html.escape(pill_label)}</span>'
             f'<div class="result-title">{html.escape(str(pred))}</div>'
             f'<div class="result-conf">Tingkat Keyakinan (Confidence): {conf:.2f}%</div>'
-            f"{img_html}"
+            f'<div class="result-date-grid">'
+            f'<div class="result-date-box"><div class="result-date-lbl">Data Input (Hari t)</div><div class="result-date-val">{format_tanggal_id(tgl_input)}</div></div>'
+            f'<div class="result-date-box"><div class="result-date-lbl">Target Prediksi (t+1)</div><div class="result-date-val">{format_tanggal_id(tgl_prediksi)}</div></div>'
+            f'</div>'
+            f'{img_html}'
             f'<div class="result-desc-box">{html.escape(DESKRIPSI_KATEGORI[pred])}</div>'
-            f"</div>",
+            f'</div>',
             unsafe_allow_html=True,
         )
 
-    st.markdown(
-        f'<div class="sec-hdr">Probabilitas Kelas — {html.escape(nama_model)}</div>',
-        unsafe_allow_html=True,
-    )
+    st.markdown(f'<div class="sec-hdr">Probabilitas Setiap Kelas — {html.escape(nama_model)}</div>', unsafe_allow_html=True)
     prob_df = (
         pd.DataFrame({"Kelas Hujan": kelas, "Probabilitas (%)": np.round(probs * 100, 2)})
         .set_index("Kelas Hujan")
         .reindex(Tampilan.URUTAN, fill_value=0.0)
         .reset_index()
     )
-    render_table(
-        prob_df,
-        fmt_map={"Probabilitas (%)": "{:.2f}%"},
-        bar_cols={"Probabilitas (%)": 100.0},
-        col_widths=["28%", "72%"],
-    )
+    render_table(prob_df, fmt_map={"Probabilitas (%)": "{:.2f}%"}, bar_cols={"Probabilitas (%)": 100.0}, col_widths=["28%", "72%"])
 
 elif halaman == "Evaluasi Model":
     st.markdown('<div class="page-title">Evaluasi &amp; Perbandingan Model Klasifikasi</div>', unsafe_allow_html=True)
@@ -1592,31 +777,22 @@ elif halaman == "Evaluasi Model":
 
     metric_cols = [c for c in ["Akurasi", "Presisi_Macro", "Recall_Macro", "F1_Macro", "ROC_AUC"] if c in tabel_ringkas.columns]
     ringkas_widths = ["30%", "14%", "14%", "14%", "14%", "14%"] if len(tabel_ringkas.columns) == 6 else None
-
-    render_table(
-        tabel_ringkas,
-        fmt_map={c: "{:.4f}" for c in metric_cols},
-        heat_cols=metric_cols,
-        col_widths=ringkas_widths,
-        highlight_first=True,
-    )
+    render_table(tabel_ringkas, fmt_map={c: "{:.4f}" for c in metric_cols}, heat_cols=metric_cols, col_widths=ringkas_widths, highlight_first=True)
 
     st.markdown('<div class="sec-hdr">Grafik Perbandingan Metrik Klasifikasi</div>', unsafe_allow_html=True)
     with st.container(border=True):
-        data_plot = {}
-        for nama_m, h in sistem["hasil"].items():
-            data_plot[nama_m] = {
-                "Akurasi": h["Akurasi"],
-                "Presisi": h["Presisi_Macro"],
-                "Recall": h["Recall_Macro"],
-                "F1-Score": h["F1_Macro"],
+        data_plot = {
+            nama_m: {
+                "Akurasi": h["Akurasi"], "Presisi": h["Presisi_Macro"],
+                "Recall": h["Recall_Macro"], "F1-Score": h["F1_Macro"],
                 "ROC-AUC": h["ROC_AUC"] if h["ROC_AUC"] is not None else 0.0,
             }
+            for nama_m, h in sistem["hasil"].items()
+        }
         fig, ax = plt.subplots(figsize=(14, 5.8))
         fig.patch.set_facecolor("none")
         ax.set_facecolor("none")
-        palette = ["#22D3EE", "#38BDF8", "#0284C7", "#6366F1", "#A5F3FC"]
-        pd.DataFrame(data_plot).T.plot(kind="bar", ax=ax, rot=0, ylim=(0, 1.10), width=0.80, color=palette, edgecolor="none")
+        pd.DataFrame(data_plot).T.plot(kind="bar", ax=ax, rot=0, ylim=(0, 1.10), width=0.80, color=["#22D3EE", "#38BDF8", "#0284C7", "#6366F1", "#A5F3FC"], edgecolor="none")
         for b in ax.containers:
             ax.bar_label(b, fmt="%.2f", fontsize=10.5, fontweight="bold", color="#FFFFFF", padding=4)
         ax.spines["top"].set_visible(False)
@@ -1625,8 +801,6 @@ elif halaman == "Evaluasi Model":
         ax.spines["bottom"].set_color("#38BDF8")
         ax.tick_params(axis="x", colors="#FFFFFF", labelsize=12, pad=8)
         ax.tick_params(axis="y", colors="#E0F2FE", labelsize=11)
-        for lbl in ax.get_xticklabels():
-            lbl.set_fontweight("bold")
         ax.grid(axis="y", linestyle="--", alpha=0.22, color="#7DD3FC")
         ax.set_ylabel("Nilai", fontweight="bold", color="#BAE6FD", fontsize=12)
         ax.set_title("Perbandingan Kinerja Model Klasifikasi (Data Uji 2025)", fontweight="bold", color="#FFFFFF", fontsize=16, pad=16)
@@ -1640,21 +814,13 @@ elif halaman == "Evaluasi Model":
         fig_cm.patch.set_facecolor("none")
         for ax_cm, nama_m in zip(axes.ravel(), ["LDA", "Regresi Logistik Multinomial", "Gaussian Naive Bayes", "Random Forest"]):
             ax_cm.set_facecolor("#061B31")
-            disp = ConfusionMatrixDisplay.from_predictions(
-                sistem["y_test"],
-                sistem["hasil"][nama_m]["y_pred"],
-                labels=Tampilan.URUTAN,
-                cmap=OCEAN_CMAP,
-                colorbar=False,
-                ax=ax_cm,
-            )
+            disp = ConfusionMatrixDisplay.from_predictions(sistem["y_test"], sistem["hasil"][nama_m]["y_pred"], labels=Tampilan.URUTAN, cmap=OCEAN_CMAP, colorbar=False, ax=ax_cm)
             cm_vals = disp.confusion_matrix
             thresh = cm_vals.max() / 2.0 if cm_vals.max() > 0 else 1.0
             if disp.text_ is not None:
                 for i in range(cm_vals.shape[0]):
                     for j in range(cm_vals.shape[1]):
-                        val = cm_vals[i, j]
-                        disp.text_[i, j].set_color("#021322" if val > thresh else "#FFFFFF")
+                        disp.text_[i, j].set_color("#021322" if cm_vals[i, j] > thresh else "#FFFFFF")
                         disp.text_[i, j].set_fontsize(13)
                         disp.text_[i, j].set_fontweight("bold")
             for spine in ax_cm.spines.values():
@@ -1673,37 +839,43 @@ elif halaman == "Evaluasi Model":
     mc_widths = ["22%", "22%", "14%", "14%", "12%", "16%"] if len(mcnemar_df.columns) == 6 else None
     render_table(mcnemar_df, badge_cols=["Kesimpulan"], col_widths=mc_widths)
 
-    st.write("")
-    tab_rf, tab_lr = st.tabs(["Tingkat Kepentingan Random Forest", "Odds Ratio Regresi Logistik"])
-    with tab_rf:
-        imp_df = sistem["imp_rf"]
-        max_imp = float(pd.to_numeric(imp_df["Tingkat Kepentingan"], errors="coerce").max()) if "Tingkat Kepentingan" in imp_df.columns else 1.0
-        rf_widths = ["11%", "43%", "46%"] if len(imp_df.columns) == 3 else None
+    st.markdown('<div class="sec-hdr">Tingkat Kepentingan Variabel (Random Forest)</div>', unsafe_allow_html=True)
+    imp_df = sistem["imp_rf"].copy()
+    kolom_fitur = "Variabel" if "Variabel" in imp_df.columns else ("Fitur" if "Fitur" in imp_df.columns else imp_df.columns[1])
+    if "Tingkat Kepentingan" in imp_df.columns:
+        imp_num = pd.to_numeric(imp_df["Tingkat Kepentingan"], errors="coerce").fillna(0.0)
+        total_imp = imp_num.sum() or 1.0
+        imp_df["Kontribusi (%)"] = (imp_num / total_imp) * 100.0
+        imp_df["Penjelasan Variabel"] = imp_df[kolom_fitur].apply(deskripsi_fitur)
+        top_row = imp_df.iloc[0]
+        top_pct = float(top_row["Kontribusi (%)"])
+        st.markdown(
+            f'<div class="insight-box">'
+            f'Variabel paling berpengaruh dalam menentukan kategori curah hujan (t+1) adalah '
+            f'<strong>{html.escape(str(top_row[kolom_fitur]))}</strong> dengan kontribusi sebesar '
+            f'<strong>{top_pct:.2f}%</strong> — {html.escape(deskripsi_fitur(top_row[kolom_fitur]))}'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+        max_imp = float(imp_num.max()) if len(imp_num) > 0 else 1.0
         render_table(
             imp_df,
-            fmt_map={"Tingkat Kepentingan": "{:.4f}"},
+            fmt_map={"Tingkat Kepentingan": "{:.4f}", "Kontribusi (%)": "{:.2f}%"},
             bar_cols={"Tingkat Kepentingan": max_imp},
-            col_widths=rf_widths,
+            col_widths=["8%", "18%", "34%", "12%", "28%"] if len(imp_df.columns) == 5 else None,
+            highlight_first=True,
         )
-    with tab_lr:
-        kat = st.selectbox("Pilih Kelas", list(sistem["odds_logreg"].keys()))
-        lr_df = sistem["odds_logreg"][kat]
-        render_table(
-            lr_df,
-            fmt_map={"Odds Ratio": "{:.4f}"},
-            heat_cols=["Odds Ratio"],
-        )
+    else:
+        render_table(imp_df, highlight_first=True)
 
 elif halaman == "Data Meteorologi":
     st.markdown('<div class="page-title">Data Meteorologi NASA POWER (2020–2025)</div>', unsafe_allow_html=True)
     st.markdown(
         '<p style="font-size:17px;color:#E0F2FE;margin-bottom:18px;">'
         'Lokasi: Kecamatan Tarik, Sidoarjo (Lintang <span class="coord-chip">-7.46</span>, '
-        'Bujur <span class="coord-chip">112.52</span>).'
-        "</p>",
+        'Bujur <span class="coord-chip">112.52</span>).</p>',
         unsafe_allow_html=True,
     )
-
     raw_path = "nasa_power_tarik_2020_2025.csv"
     if not os.path.exists(raw_path):
         raw_path = os.path.join("data", raw_path)
@@ -1717,41 +889,16 @@ elif halaman == "Data Meteorologi":
     with dl1:
         if os.path.exists(proc_path):
             with open(proc_path, "rb") as f:
-                st.download_button(
-                    "Unduh Dataset Siap Pakai (t+1)",
-                    data=f.read(),
-                    file_name="dataset_tarik_nasapower_t1_2020_2025.csv",
-                    mime="text/csv",
-                    use_container_width=True,
-                    type="primary",
-                )
+                st.download_button("Unduh Dataset Siap Pakai (t+1)", data=f.read(), file_name="dataset_tarik_nasapower_t1_2020_2025.csv", mime="text/csv", use_container_width=True, type="primary")
     with dl2:
         if os.path.exists(raw_path):
             with open(raw_path, "rb") as f:
-                st.download_button(
-                    "Unduh Dataset Mentah NASA POWER",
-                    data=f.read(),
-                    file_name="nasa_power_tarik_2020_2025.csv",
-                    mime="text/csv",
-                    use_container_width=True,
-                    type="secondary",
-                )
+                st.download_button("Unduh Dataset Mentah NASA POWER", data=f.read(), file_name="nasa_power_tarik_2020_2025.csv", mime="text/csv", use_container_width=True, type="secondary")
     with dl3:
-        jumlah_baris = st.selectbox(
-            "Tampilkan Baris",
-            [50, 100, 250, 500, "Semua"],
-            index=1,
-            label_visibility="collapsed",
-            format_func=lambda x: f"Tampilkan Baris: {x}",
-        )
+        jumlah_baris = st.selectbox("Tampilkan Baris", [50, 100, 250, 500, "Semua"], index=1, label_visibility="collapsed", format_func=lambda x: f"Tampilkan Baris: {x}")
 
     st.write("")
-    tab1, tab2, tab3, tab4 = st.tabs([
-        "Dataset Siap Pakai (t+1)",
-        "Dataset Mentah NASA POWER",
-        "Uji ANOVA (F-test)",
-        "Cek Multikolinearitas (VIF)",
-    ])
+    tab1, tab2, tab3, tab4 = st.tabs(["Dataset Siap Pakai (t+1)", "Dataset Mentah NASA POWER", "Uji ANOVA (F-test)", "Cek Multikolinearitas (VIF)"])
     with tab1:
         view_proc = df_all if jumlah_baris == "Semua" else df_all.tail(int(jumlah_baris))
         st.caption(f"Menampilkan {len(view_proc):,} dari {len(df_all):,} baris observasi.")
@@ -1791,7 +938,4 @@ elif halaman == "Info Kelas":
         ("PS (kPa)", "Tekanan permukaan atmosfer; penurunan tekanan sering berasosiasi dengan sistem awan konvektif yang lebih aktif."),
     ]
     for nama, ket in params:
-        st.markdown(
-            f'<div class="param-box"><div class="param-name">{nama}</div><div class="param-desc">{ket}</div></div>',
-            unsafe_allow_html=True,
-        )
+        st.markdown(f'<div class="param-box"><div class="param-name">{nama}</div><div class="param-desc">{ket}</div></div>', unsafe_allow_html=True)
