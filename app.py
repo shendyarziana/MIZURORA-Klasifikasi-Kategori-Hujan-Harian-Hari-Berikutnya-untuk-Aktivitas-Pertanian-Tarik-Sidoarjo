@@ -11,7 +11,7 @@ from sklearn.metrics import ConfusionMatrixDisplay
 from src.model import Tampilan, jalankan_semua_model
 
 st.set_page_config(
-    page_title="MIZURORA — Hydro-ML Weather Dashboard",
+    page_title="MIZURORA — Sistem Klasifikasi Curah Hujan",
     page_icon="🌧️",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -330,7 +330,6 @@ div[data-testid="stDecoration"] {
     animation: riseIn 0.45s ease both;
 }
 
-/* Teks dasar jelas */
 [data-testid="stMarkdownContainer"] p,
 [data-testid="stMarkdownContainer"] li {
     color: #E2F1FF !important;
@@ -413,7 +412,6 @@ div[data-testid="stDecoration"] {
     -webkit-text-fill-color: transparent;
 }
 
-/* Tombol Biasa & Download */
 div[data-testid="stButton"],
 div[data-testid="stDownloadButton"],
 div[data-testid="stSelectbox"] {
@@ -479,7 +477,6 @@ div.stDownloadButton > button[kind="primary"]:hover {
     color: #021322 !important;
 }
 
-/* Input & Dropdown — Paksa Dark Aqua */
 label,
 [data-testid="stWidgetLabel"],
 [data-testid="stWidgetLabel"] p,
@@ -608,7 +605,6 @@ div[role="option"][aria-selected="true"] {
     color: #FFFFFF !important;
 }
 
-/* HERO DASHBOARD — SATU KARTU UTUH (TIDAK DIPISAH 2 CELL) */
 .hero-stage {
     position: relative;
     overflow: hidden;
@@ -799,7 +795,6 @@ p.hero-desc {
     white-space: nowrap;
 }
 
-/* KPI Cards */
 .kpi-card {
     background: rgba(6, 26, 48, 0.80);
     backdrop-filter: blur(18px);
@@ -852,7 +847,6 @@ p.hero-desc {
     font-weight: 500 !important;
 }
 
-/* Headings */
 .page-title {
     font-family: 'Space Grotesk', sans-serif !important;
     font-size: clamp(28px, 2.8vw, 38px) !important;
@@ -897,7 +891,6 @@ p.hero-desc {
     flex-shrink: 0;
 }
 
-/* Glass Containers */
 div[data-testid="stVerticalBlockBorderWrapper"] {
     background: rgba(6, 26, 48, 0.78) !important;
     backdrop-filter: blur(18px) !important;
@@ -908,7 +901,6 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     box-sizing: border-box !important;
 }
 
-/* Result Card */
 .result-card {
     background: rgba(6, 26, 48, 0.78);
     backdrop-filter: blur(18px);
@@ -938,8 +930,15 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     font-size: 44px !important;
     font-weight: 700 !important;
     color: #FFFFFF !important;
-    margin: 12px 0 18px 0 !important;
+    margin: 12px 0 6px 0 !important;
     line-height: 1.12 !important;
+}
+
+.result-conf {
+    font-size: 16px !important;
+    color: #67E8F9 !important;
+    font-weight: 600 !important;
+    margin-bottom: 16px;
 }
 
 .result-desc-box {
@@ -956,7 +955,6 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     box-sizing: border-box;
 }
 
-/* TABEL HTML — GEDE, LURUS, TANPA GARIS PUTIH VERTIKAL, TANPA JURANG KOSONG */
 .mz-table-wrap {
     width: 100%;
     overflow-x: auto;
@@ -988,9 +986,6 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
 .mz-table-wrap table.mz-table thead th,
 [data-testid="stMarkdownContainer"] table.mz-table thead th {
     border: none !important;
-    border-left: none !important;
-    border-right: none !important;
-    border-top: none !important;
     border-bottom: 2px solid rgba(34, 211, 238, 0.48) !important;
     color: #A5F3FC !important;
     font-family: 'Space Grotesk', sans-serif !important;
@@ -1016,9 +1011,6 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
 .mz-table-wrap table.mz-table tbody td,
 [data-testid="stMarkdownContainer"] table.mz-table tbody td {
     border: none !important;
-    border-left: none !important;
-    border-right: none !important;
-    border-top: none !important;
     border-bottom: 1px solid rgba(125, 211, 252, 0.14) !important;
     color: #F0F9FF !important;
     padding: 16px 20px !important;
@@ -1110,7 +1102,6 @@ div[data-testid="stDataFrame"] {
     background: rgba(5, 22, 41, 0.94) !important;
 }
 
-/* Alert Box fallback */
 div[data-testid="stAlert"] {
     background: rgba(8, 47, 73, 0.82) !important;
     border: 1px solid rgba(56, 189, 248, 0.42) !important;
@@ -1124,7 +1115,6 @@ div[data-testid="stAlert"] p {
     font-size: 16px !important;
 }
 
-/* TABS */
 .stTabs [data-baseweb="tab-list"] {
     gap: 10px !important;
     background: rgba(6, 26, 48, 0.86) !important;
@@ -1175,7 +1165,6 @@ div[data-testid="stAlert"] p {
     box-shadow: 0 8px 22px rgba(34, 211, 238, 0.35) !important;
 }
 
-/* Info Hujan Parameter Boxes */
 .param-box {
     background: rgba(6, 26, 48, 0.84);
     border: 1px solid rgba(56, 189, 248, 0.30);
@@ -1380,16 +1369,16 @@ ASSET_MAP = {
 }
 
 DESKRIPSI_KATEGORI = {
-    "Tidak Hujan": "Curah hujan t+1 diprediksi < 0,5 mm. Langit cerah hingga berawan dengan sinar matahari jelas.",
-    "Hujan Ringan": "Curah hujan t+1 diprediksi 0,5 hingga < 20 mm. Disarankan membawa payung atau jas hujan ringan.",
-    "Hujan Sedang": "Curah hujan t+1 diprediksi 20 hingga 50 mm. Waspadai genangan lokal dan jarak pandang berkurang.",
-    "Hujan Lebat": "Curah hujan t+1 diprediksi > 50 mm. Siaga potensi angin kencang, petir, dan genangan tinggi.",
+    "Tidak Hujan": "Kelas curah hujan t+1 berada pada rentang < 0,5 mm. Kondisi cenderung cerah hingga berawan.",
+    "Hujan Ringan": "Kelas curah hujan t+1 berada pada rentang 0,5 hingga < 20 mm. Disarankan membawa payung atau jas hujan ringan.",
+    "Hujan Sedang": "Kelas curah hujan t+1 berada pada rentang 20 hingga 50 mm. Waspadai genangan lokal dan jarak pandang berkurang.",
+    "Hujan Lebat": "Kelas curah hujan t+1 berada pada rentang > 50 mm. Siaga potensi angin kencang, petir, dan genangan tinggi.",
 }
 
 if "halaman" not in st.session_state:
     st.session_state["halaman"] = "Dashboard"
 
-nav_cols = st.columns([1.85, 1.05, 1.25, 1.6, 1.4, 1.05], gap="small", vertical_alignment="center")
+nav_cols = st.columns([1.85, 1.05, 1.35, 1.6, 1.35, 1.0], gap="small", vertical_alignment="center")
 with nav_cols[0]:
     st.markdown(
         '<div class="brand-wrap"><span class="brand-dot"></span><span class="brand-text">MIZURORA</span></div>',
@@ -1397,10 +1386,10 @@ with nav_cols[0]:
     )
 nav_items = [
     ("Dashboard", 1),
-    ("Prediksi Cuaca", 2),
-    ("Perbandingan Model", 3),
+    ("Klasifikasi Hujan", 2),
+    ("Evaluasi Model", 3),
     ("Data Meteorologi", 4),
-    ("Info Hujan", 5),
+    ("Info Kelas", 5),
 ]
 for label_nav, idx in nav_items:
     with nav_cols[idx]:
@@ -1428,15 +1417,15 @@ if halaman == "Dashboard":
         f'<div class="hero-copy">'
         f'<div class="hero-tag">🛰️ NASA POWER Satellite • Kec. Tarik, Sidoarjo</div>'
         f'<h1 class="hero-title">MIZURORA</h1>'
-        f'<div class="hero-sub">Understand the Rain, Predict the Tomorrow</div>'
+        f'<div class="hero-sub">Sistem Klasifikasi Kategori Curah Hujan (t+1)</div>'
         f'<p class="hero-desc">'
-        f"Platform klasifikasi dan prediksi kategori hujan harian berikutnya (t+1) berbasis data satelit "
-        f"NASA POWER periode 2020–2025 menggunakan empat algoritma Machine Learning."
+        f"Platform klasifikasi multikelas curah hujan harian berikutnya (t+1) berbasis data satelit "
+        f"NASA POWER periode 2020–2025 dengan 4 algoritma Machine Learning dan <strong>LDA</strong> sebagai model terbaik."
         f"</p>"
         f'<div class="hero-meta-row">'
         f'<span class="hero-meta-pill">Lintang -7.46 • Bujur 112.52</span>'
-        f'<span class="hero-meta-pill">Periode 2020 – 2025</span>'
-        f'<span class="hero-meta-pill">4 Algoritma Klasifikasi</span>'
+        f'<span class="hero-meta-pill">4 Kelas Hujan</span>'
+        f'<span class="hero-meta-pill">Model Terbaik: Linear Discriminant Analysis (LDA)</span>'
         f"</div>"
         f"</div>"
         f'<div class="hero-visual">{right_visual}</div>'
@@ -1446,14 +1435,14 @@ if halaman == "Dashboard":
         unsafe_allow_html=True,
     )
 
-    b1, b2, _ = st.columns([1.15, 1.15, 2.7])
+    b1, b2, _ = st.columns([1.2, 1.2, 2.6])
     with b1:
-        if st.button("Jelajahi Dashboard", use_container_width=True, type="primary"):
-            st.session_state["halaman"] = "Perbandingan Model"
+        if st.button("Mulai Klasifikasi", use_container_width=True, type="primary"):
+            st.session_state["halaman"] = "Klasifikasi Hujan"
             st.rerun()
     with b2:
-        if st.button("Mulai Prediksi", use_container_width=True):
-            st.session_state["halaman"] = "Prediksi Cuaca"
+        if st.button("Lihat Evaluasi Model", use_container_width=True):
+            st.session_state["halaman"] = "Evaluasi Model"
             st.rerun()
 
     st.write("")
@@ -1465,9 +1454,9 @@ if halaman == "Dashboard":
     with c3:
         kpi_card("Jumlah Observasi", f"{len(df_all):,} Hari", f"Latih {len(sistem['X_train'])} • Uji {len(sistem['X_test'])}")
     with c4:
-        kpi_card("Model Terbaik", "Gaussian NB", "Dari 4 algoritma klasifikasi")
+        kpi_card("Model Terbaik", "LDA", "Linear Discriminant Analysis")
 
-    st.markdown('<div class="sec-hdr">Ringkasan Parameter Meteorologi Terkini</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sec-hdr">Ringkasan Fitur Meteorologi Terkini (Hari t)</div>', unsafe_allow_html=True)
     latest = df_all.iloc[-1]
     p1, p2, p3, p4 = st.columns(4)
     with p1:
@@ -1479,7 +1468,7 @@ if halaman == "Dashboard":
     with p4:
         kpi_card("Tekanan & Radiasi", f"{latest['PS']:.2f} kPa", f"Radiasi {latest['ALLSKY_SFC_SW_DWN']:.2f}")
 
-    st.markdown('<div class="sec-hdr">Sebaran 4 Kategori Hujan Hari Berikutnya (t+1)</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sec-hdr">Distribusi 4 Kelas Hujan Hari Berikutnya (t+1)</div>', unsafe_allow_html=True)
     dist_df = Tampilan.distribusi({
         "Seluruh Data": df_all["target_hujan_t1"],
         "Data Latih": sistem["y_train"],
@@ -1508,21 +1497,27 @@ if halaman == "Dashboard":
         ax.tick_params(colors="#FFFFFF", labelsize=12)
         ax.grid(axis="y", linestyle="--", alpha=0.22, color="#7DD3FC")
         ax.set_ylabel("Jumlah Hari", fontweight="bold", color="#BAE6FD", fontsize=12)
-        ax.set_title("Distribusi Kategori Target (2020–2025)", fontweight="bold", color="#FFFFFF", fontsize=15, pad=14)
+        ax.set_title("Distribusi Kelas Target Curah Hujan (2020–2025)", fontweight="bold", color="#FFFFFF", fontsize=15, pad=14)
         plt.xticks(rotation=0, color="#FFFFFF", fontweight="bold")
         plt.tight_layout()
         st.pyplot(fig)
 
-elif halaman == "Prediksi Cuaca":
-    st.markdown('<div class="page-title">Prediksi Cuaca Hari Berikutnya (t+1)</div>', unsafe_allow_html=True)
-    st.write("Masukkan parameter meteorologi hari ini (t) untuk memprediksi kategori hujan besok (t+1).")
+elif halaman == "Klasifikasi Hujan":
+    st.markdown('<div class="page-title">Klasifikasi Kategori Curah Hujan (t+1)</div>', unsafe_allow_html=True)
+    st.write("Masukkan nilai fitur meteorologi hari ini (t) untuk mengklasifikasikan kategori curah hujan besok (t+1).")
 
     col_in, col_out = st.columns([1.08, 1.0], gap="large")
     latest = df_all.iloc[-1]
+    model_keys = list(sistem["models"].keys())
+    default_idx = model_keys.index("LDA") if "LDA" in model_keys else 0
 
     with col_in:
         with st.container(border=True):
-            nama_model = st.selectbox("Pilih Algoritma Klasifikasi", list(sistem["models"].keys()), index=0)
+            nama_model = st.selectbox(
+                "Pilih Model Klasifikasi (Rekomendasi: LDA)",
+                model_keys,
+                index=default_idx,
+            )
             st.write("")
             c_a, c_b = st.columns(2, gap="medium")
             with c_a:
@@ -1536,7 +1531,7 @@ elif halaman == "Prediksi Cuaca":
                 sw = st.number_input("ALLSKY_SFC_SW_DWN — Radiasi", value=float(latest["ALLSKY_SFC_SW_DWN"]), min_value=0.0, step=0.1)
                 ps = st.number_input("PS — Tekanan Permukaan (kPa)", value=float(latest["PS"]), min_value=80.0, max_value=110.0, step=0.05)
             st.write("")
-            st.button("Prediksi Kategori Hujan", type="primary", use_container_width=True)
+            st.button("Klasifikasikan Sekarang", type="primary", use_container_width=True)
 
     input_dict = {
         "T2M": t2m, "T2M_MAX": t2m_max, "T2M_MIN": t2m_min, "RH2M": rh2m,
@@ -1547,6 +1542,7 @@ elif halaman == "Prediksi Cuaca":
     pred = model_obj.estimator.predict(X_in)[0]
     probs = model_obj.estimator.predict_proba(X_in)[0]
     kelas = list(model_obj.estimator.classes_)
+    conf = float(np.max(probs) * 100.0)
 
     with col_out:
         img_path = ASSET_MAP.get(pred)
@@ -1560,11 +1556,13 @@ elif halaman == "Prediksi Cuaca":
             if pred_b64
             else ""
         )
+        pill_label = f"{nama_model} • Model Terbaik" if nama_model == "LDA" else nama_model
 
         st.markdown(
             f'<div class="result-card">'
-            f'<span class="result-pill">{html.escape(nama_model)}</span>'
+            f'<span class="result-pill">{html.escape(pill_label)}</span>'
             f'<div class="result-title">{html.escape(str(pred))}</div>'
+            f'<div class="result-conf">Tingkat Keyakinan (Confidence): {conf:.2f}%</div>'
             f"{img_html}"
             f'<div class="result-desc-box">{html.escape(DESKRIPSI_KATEGORI[pred])}</div>'
             f"</div>",
@@ -1572,12 +1570,12 @@ elif halaman == "Prediksi Cuaca":
         )
 
     st.markdown(
-        f'<div class="sec-hdr">Probabilitas per Kategori — {html.escape(nama_model)}</div>',
+        f'<div class="sec-hdr">Probabilitas Kelas — {html.escape(nama_model)}</div>',
         unsafe_allow_html=True,
     )
     prob_df = (
-        pd.DataFrame({"Kategori": kelas, "Probabilitas (%)": np.round(probs * 100, 2)})
-        .set_index("Kategori")
+        pd.DataFrame({"Kelas Hujan": kelas, "Probabilitas (%)": np.round(probs * 100, 2)})
+        .set_index("Kelas Hujan")
         .reindex(Tampilan.URUTAN, fill_value=0.0)
         .reset_index()
     )
@@ -1588,15 +1586,12 @@ elif halaman == "Prediksi Cuaca":
         col_widths=["28%", "72%"],
     )
 
-elif halaman == "Perbandingan Model":
-    st.markdown('<div class="page-title">Perbandingan Kinerja Empat Algoritma</div>', unsafe_allow_html=True)
-    st.write("Diurutkan berdasarkan **F1-Score (Macro)** tertinggi pada 364 data uji tahun 2025.")
+elif halaman == "Evaluasi Model":
+    st.markdown('<div class="page-title">Evaluasi &amp; Perbandingan Model Klasifikasi</div>', unsafe_allow_html=True)
+    st.write("Hasil evaluasi empat algoritma klasifikasi pada data uji tahun 2025 (**LDA** ditetapkan sebagai model terbaik).")
 
     metric_cols = [c for c in ["Akurasi", "Presisi_Macro", "Recall_Macro", "F1_Macro", "ROC_AUC"] if c in tabel_ringkas.columns]
-    if len(tabel_ringkas.columns) == 6:
-        ringkas_widths = ["30%", "14%", "14%", "14%", "14%", "14%"]
-    else:
-        ringkas_widths = None
+    ringkas_widths = ["30%", "14%", "14%", "14%", "14%", "14%"] if len(tabel_ringkas.columns) == 6 else None
 
     render_table(
         tabel_ringkas,
@@ -1606,7 +1601,7 @@ elif halaman == "Perbandingan Model":
         highlight_first=True,
     )
 
-    st.markdown('<div class="sec-hdr">Grafik Perbandingan Metrik</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sec-hdr">Grafik Perbandingan Metrik Klasifikasi</div>', unsafe_allow_html=True)
     with st.container(border=True):
         data_plot = {}
         for nama_m, h in sistem["hasil"].items():
@@ -1634,12 +1629,12 @@ elif halaman == "Perbandingan Model":
             lbl.set_fontweight("bold")
         ax.grid(axis="y", linestyle="--", alpha=0.22, color="#7DD3FC")
         ax.set_ylabel("Nilai", fontweight="bold", color="#BAE6FD", fontsize=12)
-        ax.set_title("Perbandingan Kinerja Model (Data Uji 2025)", fontweight="bold", color="#FFFFFF", fontsize=16, pad=16)
+        ax.set_title("Perbandingan Kinerja Model Klasifikasi (Data Uji 2025)", fontweight="bold", color="#FFFFFF", fontsize=16, pad=16)
         ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=5, frameon=False, labelcolor="#FFFFFF", fontsize=11.5)
         plt.subplots_adjust(bottom=0.23, top=0.90)
         st.pyplot(fig)
 
-    st.markdown('<div class="sec-hdr">Confusion Matrix (4 Model)</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sec-hdr">Confusion Matrix (4 Algoritma)</div>', unsafe_allow_html=True)
     with st.container(border=True):
         fig_cm, axes = plt.subplots(2, 2, figsize=(13.5, 10.5))
         fig_cm.patch.set_facecolor("none")
@@ -1666,8 +1661,8 @@ elif halaman == "Perbandingan Model":
                 spine.set_color("#38BDF8")
                 spine.set_alpha(0.45)
             ax_cm.set_title(nama_m, fontweight="bold", color="#FFFFFF", fontsize=14, pad=12)
-            ax_cm.set_xlabel("Prediksi", fontweight="bold", color="#BAE6FD", fontsize=11.5)
-            ax_cm.set_ylabel("Aktual", fontweight="bold", color="#BAE6FD", fontsize=11.5)
+            ax_cm.set_xlabel("Kelas Prediksi", fontweight="bold", color="#BAE6FD", fontsize=11.5)
+            ax_cm.set_ylabel("Kelas Aktual", fontweight="bold", color="#BAE6FD", fontsize=11.5)
             ax_cm.tick_params(colors="#FFFFFF", axis="both", labelsize=10.5)
             ax_cm.tick_params(axis="x", rotation=16)
         plt.tight_layout(pad=2.5)
@@ -1691,7 +1686,7 @@ elif halaman == "Perbandingan Model":
             col_widths=rf_widths,
         )
     with tab_lr:
-        kat = st.selectbox("Pilih Kategori", list(sistem["odds_logreg"].keys()))
+        kat = st.selectbox("Pilih Kelas", list(sistem["odds_logreg"].keys()))
         lr_df = sistem["odds_logreg"][kat]
         render_table(
             lr_df,
@@ -1773,9 +1768,9 @@ elif halaman == "Data Meteorologi":
     with tab4:
         render_table(sistem["vif_hasil"], badge_cols=["Tingkat Kemiripan"])
 
-elif halaman == "Info Hujan":
-    st.markdown('<div class="page-title">Informasi Parameter Hujan &amp; Ambang Batas</div>', unsafe_allow_html=True)
-    st.write("Panduan klasifikasi curah hujan harian berikutnya (t+1) dan deskripsi fitur meteorologi NASA POWER.")
+elif halaman == "Info Kelas":
+    st.markdown('<div class="page-title">Definisi Kelas Hujan &amp; Fitur Klasifikasi</div>', unsafe_allow_html=True)
+    st.write("Ambang batas label kelas target curah hujan harian berikutnya (t+1) serta penjelasan fitur meteorologi (hari t).")
     st.write("")
     c1, c2, c3, c4 = st.columns(4)
     with c1:
@@ -1787,11 +1782,11 @@ elif halaman == "Info Hujan":
     with c4:
         kpi_card("Hujan Lebat", "> 50 mm", "Siaga angin & banjir")
 
-    st.markdown('<div class="sec-hdr">Penjelasan Variabel Prediktor (Hari t)</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sec-hdr">Penjelasan Fitur Prediktor (Hari t)</div>', unsafe_allow_html=True)
     params = [
         ("T2M, T2M_MAX, T2M_MIN (°C)", "Suhu udara rata-rata, maksimum, dan minimum pada ketinggian 2 meter yang memengaruhi penguapan dan konveksi."),
         ("RH2M (%)", "Kelembapan relatif udara; semakin tinggi nilainya, semakin dekat atmosfer ke titik jenuh pembentukan awan hujan."),
-        ("WS2M (m/s) & WD2M (°)", "Kecepatan dan arah angin permukaan (diubah ke komponen sin dan cos) untuk menangkap suplai massa udara lembap."),
+        ("WS2M (m/s) & WD2M (°)", "Kecepatan dan arah angin permukaan (ditransformasikan ke komponen sin dan cos) untuk menangkap suplai massa udara lembap."),
         ("ALLSKY_SFC_SW_DWN", "Radiasi gelombang pendek permukaan yang mengontrol pemanasan diurnal dan pemicu awan hujan sore/malam."),
         ("PS (kPa)", "Tekanan permukaan atmosfer; penurunan tekanan sering berasosiasi dengan sistem awan konvektif yang lebih aktif."),
     ]
@@ -1800,4 +1795,3 @@ elif halaman == "Info Hujan":
             f'<div class="param-box"><div class="param-name">{nama}</div><div class="param-desc">{ket}</div></div>',
             unsafe_allow_html=True,
         )
-        
